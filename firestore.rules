@@ -1,0 +1,36 @@
+rules_version = '2';
+// Keep in sync with src/lib/firebase.ts ALLOWED_EMAILS when adding users
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Helper function to check if user is authenticated and allowed
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function isAllowedUser() {
+      return request.auth.token.email in [
+        'lauri.mukkala.fi@gmail.com',
+        'henna.ahlqvist@gmail.com'
+      ];
+    }
+    
+    // Users collection - users can only read/write their own document
+    match /users/{email} {
+      allow read, write: if isAuthenticated() && isAllowedUser() && request.auth.token.email == email;
+    }
+    
+    // Notes collection
+    match /notes/{noteId} {
+      allow read, write: if isAuthenticated() && isAllowedUser() && (
+        // User can access their own notes
+        resource.data.createdBy == request.auth.uid ||
+        // User can access shared notes
+        resource.data.category == 'shared'
+      );
+      
+      // Allow creating notes
+      allow create: if isAuthenticated() && isAllowedUser() && 
+        request.resource.data.createdBy == request.auth.uid;
+    }
+  }
+}

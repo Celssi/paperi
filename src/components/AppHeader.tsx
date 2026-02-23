@@ -1,0 +1,308 @@
+'use client';
+
+import {
+  Box,
+  Container,
+  Flex,
+  Heading,
+  HStack,
+  IconButton,
+  Button,
+  useDisclosure,
+  VStack,
+  Text,
+  useBreakpointValue,
+  Image,
+  TabsRoot,
+  TabsList,
+  TabsTrigger,
+} from '@chakra-ui/react';
+import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
+import { toaster } from '@/components/ui/toaster';
+import { useAuth } from '@/context/AuthContext';
+import { NoteCategory } from '@/types';
+import { useColorModeValue } from '@/components/ui/color-mode';
+import {
+  DrawerRoot,
+  DrawerContent,
+  DrawerHeader,
+  DrawerBody,
+  DrawerCloseTrigger,
+  DrawerBackdrop,
+} from '@/components/ui/drawer';
+import {
+  MenuRoot,
+  MenuTrigger,
+  MenuContent,
+  MenuItem,
+} from '@/components/ui/menu';
+import { Avatar } from '@/components/ui/avatar';
+
+interface AppHeaderProps {
+  activeTab: NoteCategory | 'all';
+  onTabChange: (tab: NoteCategory | 'all') => void;
+  isInstallable?: boolean;
+  onInstall?: () => void;
+}
+
+export default function AppHeader({
+  activeTab,
+  onTabChange,
+  isInstallable,
+  onInstall,
+}: AppHeaderProps) {
+  const { user, signOut } = useAuth();
+  const bgColor = useColorModeValue('white', 'gray.800');
+  const borderColor = useColorModeValue('gray.200', 'gray.700');
+  const { open: isOpen, onOpen, onClose } = useDisclosure();
+  const isMobile = useBreakpointValue({ base: true, md: false });
+  const iconSize = useBreakpointValue({ base: 24, md: 20 });
+
+  const handleSignOut = async () => {
+    try {
+      await signOut();
+      onClose();
+    } catch (error) {
+      console.error('Error signing out:', error);
+      toaster.error({
+        title: 'Virhe',
+        description: 'Kirjautuminen ulos epäonnistui. Yritä uudelleen.',
+      });
+    }
+  };
+
+  const handleTabClick = (tab: NoteCategory | 'all') => {
+    onTabChange(tab);
+    if (isMobile) {
+      onClose();
+    }
+  };
+
+  return (
+    <>
+      <Box
+        bg={bgColor}
+        borderBottom="1px"
+        borderColor={borderColor}
+        position="sticky"
+        top={0}
+        zIndex={100}
+      >
+        <Container maxW="6xl">
+          <Flex align="center" justify="space-between" py={{ base: 3, md: 4 }}>
+            <HStack gap={3}>
+              <Image
+                src="/icons/icon-96x96.png"
+                alt="Paperi App Icon"
+                width="32px"
+                height="32px"
+                borderRadius="full"
+              />
+              <Heading size={{ base: 'md', md: 'lg' }} color="blue.500">
+                Paperi
+              </Heading>
+            </HStack>
+
+            {!isMobile && (
+              <HStack gap={4}>
+                <TabsRoot
+                  value={activeTab}
+                  onValueChange={details =>
+                    onTabChange(details.value as NoteCategory | 'all')
+                  }
+                  variant="outline"
+                  colorPalette="blue"
+                  size="sm"
+                >
+                  <TabsList>
+                    <TabsTrigger value="all" fontSize="sm">
+                      Kaikki
+                    </TabsTrigger>
+                    <TabsTrigger value="shared" fontSize="sm">
+                      Jaetut
+                    </TabsTrigger>
+                    <TabsTrigger value="private" fontSize="sm">
+                      Yksityiset
+                    </TabsTrigger>
+                  </TabsList>
+                </TabsRoot>
+
+                {isInstallable && (
+                  <Button
+                    onClick={onInstall}
+                    size="sm"
+                    colorPalette="blue"
+                    variant="outline"
+                  >
+                    <Download size={16} />
+                    Asenna Sovellus
+                  </Button>
+                )}
+
+                <MenuRoot>
+                  <MenuTrigger asChild>
+                    <IconButton
+                      variant="ghost"
+                      aria-label="User menu"
+                      size={{ base: 'md', md: 'sm' }}
+                      minH={{ base: '40px', md: 'auto' }}
+                      minW={{ base: '40px', md: 'auto' }}
+                    >
+                      <Avatar
+                        size={{ base: 'md', md: 'sm' }}
+                        name={user?.displayName || ''}
+                        src={user?.photoURL || ''}
+                      />
+                    </IconButton>
+                  </MenuTrigger>
+                  <MenuContent>
+                    <MenuItem value="user-info" fontSize="sm">
+                      {user?.displayName || user?.email}
+                    </MenuItem>
+                    <MenuItem
+                      value="sign-out"
+                      onClick={handleSignOut}
+                      fontSize="sm"
+                    >
+                      <LogOut size={16} />
+                      Kirjaudu Ulos
+                    </MenuItem>
+                  </MenuContent>
+                </MenuRoot>
+              </HStack>
+            )}
+
+            {isMobile && (
+              <IconButton
+                onClick={onOpen}
+                variant="ghost"
+                aria-label="Open menu"
+                size={{ base: 'md', md: 'sm' }}
+                minH={{ base: '40px', md: 'auto' }}
+                minW={{ base: '40px', md: 'auto' }}
+              >
+                <MenuIcon size={iconSize} />
+              </IconButton>
+            )}
+          </Flex>
+        </Container>
+      </Box>
+
+      <DrawerRoot
+        open={isOpen}
+        placement="end"
+        onOpenChange={e => !e.open && onClose()}
+      >
+        <DrawerContent>
+          <DrawerCloseTrigger />
+          <DrawerHeader borderBottomWidth="1px">
+            <VStack align="start" gap={2}>
+              <Text fontSize="lg" fontWeight="bold">
+                Valikko
+              </Text>
+              <HStack gap={3}>
+                <Avatar
+                  size="sm"
+                  name={user?.displayName || ''}
+                  src={user?.photoURL || ''}
+                />
+                <VStack align="start" gap={0}>
+                  <Text fontSize="sm" fontWeight="medium">
+                    {user?.displayName || 'Käyttäjä'}
+                  </Text>
+                  <Text fontSize="xs" color="gray.500">
+                    {user?.email}
+                  </Text>
+                </VStack>
+              </HStack>
+            </VStack>
+          </DrawerHeader>
+
+          <DrawerBody pt={6}>
+            <VStack align="start" gap={4} w="full">
+              <Text
+                fontSize="sm"
+                fontWeight="semibold"
+                color="gray.500"
+                textTransform="uppercase"
+              >
+                Muistiinpanot
+              </Text>
+
+              <Button
+                variant={activeTab === 'all' ? 'solid' : 'ghost'}
+                colorPalette={activeTab === 'all' ? 'blue' : 'gray'}
+                justifyContent="flex-start"
+                w="full"
+                onClick={() => handleTabClick('all')}
+                size="md"
+              >
+                Kaikki Muistiinpanot
+              </Button>
+
+              <Button
+                variant={activeTab === 'shared' ? 'solid' : 'ghost'}
+                colorPalette={activeTab === 'shared' ? 'blue' : 'gray'}
+                justifyContent="flex-start"
+                w="full"
+                onClick={() => handleTabClick('shared')}
+                size="md"
+              >
+                Jaetut Muistiinpanot
+              </Button>
+
+              <Button
+                variant={activeTab === 'private' ? 'solid' : 'ghost'}
+                colorPalette={activeTab === 'private' ? 'blue' : 'gray'}
+                justifyContent="flex-start"
+                w="full"
+                onClick={() => handleTabClick('private')}
+                size="md"
+              >
+                Yksityiset Muistiinpanot
+              </Button>
+
+              {isInstallable && (
+                <Button
+                  onClick={() => {
+                    onInstall?.();
+                    onClose();
+                  }}
+                  w="full"
+                  justifyContent="flex-start"
+                  size="md"
+                  colorPalette="blue"
+                  variant="outline"
+                  mt={4}
+                >
+                  <Download size={16} />
+                  Asenna Sovellus
+                </Button>
+              )}
+
+              <Box
+                borderTop="1px"
+                borderColor="gray.200"
+                w="full"
+                pt={4}
+                mt={6}
+              >
+                <Button
+                  variant="ghost"
+                  onClick={handleSignOut}
+                  w="full"
+                  justifyContent="flex-start"
+                  size="md"
+                  colorPalette="red"
+                >
+                  <LogOut size={16} />
+                  Kirjaudu Ulos
+                </Button>
+              </Box>
+            </VStack>
+          </DrawerBody>
+        </DrawerContent>
+      </DrawerRoot>
+    </>
+  );
+}
