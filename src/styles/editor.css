@@ -403,6 +403,12 @@ div[data-contents='true'] {
     padding-right: max(1rem, env(safe-area-inset-right));
     padding-bottom: max(1rem, env(safe-area-inset-bottom));
   }
+  @media (max-width: 768px) {
+    .mobile-safe-area {
+      /* 48px fallback for Android nav bar when env(safe-area-inset-bottom) returns 0 */
+      padding-bottom: max(48px, env(safe-area-inset-bottom));
+    }
+  }
 }
 
 @media (max-width: 768px) {
