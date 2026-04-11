@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paperi-20260223T102';
+const CACHE_NAME = 'paperi-20260411T140';
 const urlsToCache = [
   '/',
   '/manifest.json',

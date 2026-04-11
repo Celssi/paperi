@@ -12,9 +12,19 @@ import {
   onSnapshot,
   Timestamp,
   serverTimestamp,
+  type DocumentData,
 } from 'firebase/firestore';
 import { db } from './firebase';
 import { Note, NoteCategory, User } from '@/types';
+
+function firestoreDataToNote(id: string, data: DocumentData): Note {
+  return {
+    ...data,
+    id,
+    createdAt: data.createdAt || Timestamp.now(),
+    updatedAt: data.updatedAt || Timestamp.now(),
+  } as Note;
+}
 
 export const COLLECTIONS = {
   NOTES: 'notes',
@@ -77,7 +87,7 @@ export const getNote = async (noteId: string): Promise<Note | null> => {
   const noteSnap = await getDoc(noteRef);
 
   if (noteSnap.exists()) {
-    return { id: noteSnap.id, ...noteSnap.data() } as Note;
+    return firestoreDataToNote(noteSnap.id, noteSnap.data());
   }
   return null;
 };
@@ -85,8 +95,13 @@ export const getNote = async (noteId: string): Promise<Note | null> => {
 export const getUserNotes = (
   userId: string,
   category: NoteCategory | 'all' = 'all',
-  callback: (notes: Note[]) => void
+  callback: (notes: Note[]) => void,
+  onError?: (error: Error) => void
 ) => {
+  const reportError = (error: Error) => {
+    console.error('Firestore notes subscription error:', error);
+    onError?.(error);
+  };
   if (category === 'all') {
     const unsubscribers: (() => void)[] = [];
     let privateNotes: Note[] = [];
@@ -108,20 +123,17 @@ export const getUserNotes = (
       orderBy('updatedAt', 'desc')
     );
 
-    const unsubPrivate = onSnapshot(privateQuery, snapshot => {
-      privateNotes = [];
-      snapshot.forEach(doc => {
-        const data = doc.data();
-        const note = {
-          id: doc.id,
-          ...data,
-          createdAt: data.createdAt || Timestamp.now(),
-          updatedAt: data.updatedAt || Timestamp.now(),
-        } as Note;
-        privateNotes.push(note);
-      });
-      mergeAndCallback();
-    });
+    const unsubPrivate = onSnapshot(
+      privateQuery,
+      snapshot => {
+        privateNotes = [];
+        snapshot.forEach(d => {
+          privateNotes.push(firestoreDataToNote(d.id, d.data()));
+        });
+        mergeAndCallback();
+      },
+      err => reportError(err as Error)
+    );
 
     const sharedQuery = query(
       collection(db, COLLECTIONS.NOTES),
@@ -129,20 +141,17 @@ export const getUserNotes = (
       orderBy('updatedAt', 'desc')
     );
 
-    const unsubShared = onSnapshot(sharedQuery, snapshot => {
-      sharedNotes = [];
-      snapshot.forEach(doc => {
-        const data = doc.data();
-        const note = {
-          id: doc.id,
-          ...data,
-          createdAt: data.createdAt || Timestamp.now(),
-          updatedAt: data.updatedAt || Timestamp.now(),
-        } as Note;
-        sharedNotes.push(note);
-      });
-      mergeAndCallback();
-    });
+    const unsubShared = onSnapshot(
+      sharedQuery,
+      snapshot => {
+        sharedNotes = [];
+        snapshot.forEach(d => {
+          sharedNotes.push(firestoreDataToNote(d.id, d.data()));
+        });
+        mergeAndCallback();
+      },
+      err => reportError(err as Error)
+    );
 
     unsubscribers.push(unsubPrivate, unsubShared);
 
@@ -167,49 +176,47 @@ export const getUserNotes = (
       );
     }
 
-    return onSnapshot(q, snapshot => {
-      const notes: Note[] = [];
-      snapshot.forEach(doc => {
-        const data = doc.data();
-        const note = {
-          id: doc.id,
-          ...data,
-          createdAt: data.createdAt || Timestamp.now(),
-          updatedAt: data.updatedAt || Timestamp.now(),
-        } as Note;
-        notes.push(note);
-      });
+    return onSnapshot(
+      q,
+      snapshot => {
+        const notes: Note[] = [];
+        snapshot.forEach(d => {
+          notes.push(firestoreDataToNote(d.id, d.data()));
+        });
 
-      notes.sort((a, b) => {
-        const aTime = a.lastOpened?.toMillis() || a.updatedAt.toMillis();
-        const bTime = b.lastOpened?.toMillis() || b.updatedAt.toMillis();
-        return bTime - aTime;
-      });
+        notes.sort((a, b) => {
+          const aTime = a.lastOpened?.toMillis() || a.updatedAt.toMillis();
+          const bTime = b.lastOpened?.toMillis() || b.updatedAt.toMillis();
+          return bTime - aTime;
+        });
 
-      callback(notes);
-    });
+        callback(notes);
+      },
+      err => reportError(err as Error)
+    );
   }
 };
 
 export const subscribeToNote = (
   noteId: string,
-  callback: (note: Note | null) => void
+  callback: (note: Note | null) => void,
+  onError?: (error: Error) => void
 ) => {
   const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
-  return onSnapshot(noteRef, doc => {
-    if (doc.exists()) {
-      const data = doc.data();
-      const note = {
-        id: doc.id,
-        ...data,
-        createdAt: data.createdAt || Timestamp.now(),
-        updatedAt: data.updatedAt || Timestamp.now(),
-      } as Note;
-      callback(note);
-    } else {
-      callback(null);
+  return onSnapshot(
+    noteRef,
+    snap => {
+      if (snap.exists()) {
+        callback(firestoreDataToNote(snap.id, snap.data()));
+      } else {
+        callback(null);
+      }
+    },
+    err => {
+      console.error('Firestore note subscription error:', err);
+      onError?.(err as Error);
     }
-  });
+  );
 };
 
 export const updateLastOpened = async (noteId: string): Promise<void> => {

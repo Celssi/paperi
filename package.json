@@ -7,6 +7,8 @@
     "build": "node scripts/update-cache-version.js paperi && next build --turbopack",
     "build:docker": "next build --turbopack",
     "start": "next start",
+    "lint": "eslint .",
+    "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "update-cache": "node scripts/update-cache-version.js paperi"
@@ -25,6 +27,7 @@
     "@tiptap/starter-kit": "^3.20.0",
     "date-fns": "^4.1.0",
     "firebase": "^12.9.0",
+    "framer-motion": "^12.38.0",
     "lucide-react": "^0.575.0",
     "next": "16.1.6",
     "next-themes": "^0.4.6",
@@ -41,6 +44,9 @@
     "@types/node": "^25",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "eslint": "^9.39.4",
+    "eslint-config-next": "^16.2.3",
+    "eslint-config-prettier": "^10.1.8",
     "prettier": "^3.8.1"
   }
 }

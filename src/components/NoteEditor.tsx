@@ -7,7 +7,6 @@ import {
   Button,
   Text,
   Box,
-  Badge,
   Spinner,
 } from '@chakra-ui/react';
 import {
@@ -28,7 +27,10 @@ import {
   updateLastOpened,
 } from '@/lib/firestore';
 import TipTapEditor from './TipTapEditor';
-import { Edit, Eye, Share, Lock } from 'lucide-react';
+import { Edit, Eye } from 'lucide-react';
+import { noteCategoryLabel } from '@/lib/noteCategory';
+import { NoteCategoryIcon } from './NoteCategoryIcon';
+import { NoteCategoryTag } from './NoteCategoryTag';
 
 interface NoteEditorProps {
   note?: Note | null;
@@ -98,40 +100,50 @@ export default function NoteEditor({
         console.error('Failed to update lastOpened:', error);
       });
 
-      const unsubscribe = subscribeToNote(note.id, updatedNote => {
-        if (updatedNote === null) {
-          toaster.info({
-            title: 'Muistiinpano poistettu',
-            description: 'Muistiinpano on poistettu.',
+      const unsubscribe = subscribeToNote(
+        note.id,
+        updatedNote => {
+          if (updatedNote === null) {
+            toaster.info({
+              title: 'Muistiinpano poistettu',
+              description: 'Muistiinpano on poistettu.',
+            });
+            onClose();
+            return;
+          }
+
+          const currentState = stateRef.current;
+
+          const isSharedNote = updatedNote.category === 'shared';
+
+          const shouldUpdateContent = isSharedNote
+            ? !currentState.isSaving && !currentState.isTyping // Prevent updates while saving or typing
+            : !currentState.isEditMode ||
+              (!currentState.hasChanges &&
+                !currentState.isSaving &&
+                !currentState.isTyping);
+
+          if (shouldUpdateContent) {
+            if (updatedNote.content !== currentState.content) {
+              setContent(updatedNote.content);
+            }
+            if (updatedNote.title !== currentState.title) {
+              setTitle(updatedNote.title);
+            }
+          }
+
+          if (updatedNote.category !== currentState.category) {
+            setCategory(updatedNote.category);
+          }
+        },
+        () => {
+          toaster.error({
+            title: 'Virhe',
+            description:
+              'Muistiinpanon kuuntelu epäonnistui. Tarkista verkko tai oikeudet.',
           });
-          onClose();
-          return;
         }
-
-        const currentState = stateRef.current;
-
-        const isSharedNote = updatedNote.category === 'shared';
-
-        const shouldUpdateContent = isSharedNote
-          ? !currentState.isSaving && !currentState.isTyping // Prevent updates while saving or typing
-          : !currentState.isEditMode ||
-            (!currentState.hasChanges &&
-              !currentState.isSaving &&
-              !currentState.isTyping);
-
-        if (shouldUpdateContent) {
-          if (updatedNote.content !== currentState.content) {
-            setContent(updatedNote.content);
-          }
-          if (updatedNote.title !== currentState.title) {
-            setTitle(updatedNote.title);
-          }
-        }
-
-        if (updatedNote.category !== currentState.category) {
-          setCategory(updatedNote.category);
-        }
-      });
+      );
 
       return unsubscribe;
     } else {
@@ -332,9 +344,17 @@ export default function NoteEditor({
       motionPreset="slide-in-bottom"
     >
       <DialogContent
+        maxW={{
+          base: '100%',
+          md: isEditMode ? 'min(90vw, 72rem)' : 'min(90vw, 48rem)',
+        }}
+        w={{ base: '100%', md: '100%' }}
         maxH={{ base: '100%', md: 'calc(100vh - 2rem)' }}
         h={{ base: '100%', md: 'auto' }}
-        borderRadius={{ base: 0, md: 'md' }}
+        borderRadius={{ base: 0, md: 'xl' }}
+        shadow={{ base: 'none', md: 'xl' }}
+        borderWidth={{ base: 0, md: '1px' }}
+        borderColor={{ base: 'transparent', md: 'gray.100' }}
         display="flex"
         flexDirection="column"
         overflow="hidden"
@@ -355,25 +375,19 @@ export default function NoteEditor({
               {isEditMode ? (
                 <HStack
                   gap={{ base: 1, md: 2 }}
-                  bg="gray.50"
+                  bg="paper.100"
                   borderRadius="full"
                   p={{ base: 0.5, md: 1 }}
                   width="fit-content"
                   border="1px solid"
-                  borderColor="gray.200"
+                  borderColor="paper.200"
                 >
                   <Button
                     size="xs"
                     variant={category === 'private' ? 'solid' : 'ghost'}
-                    colorPalette={category === 'private' ? 'orange' : 'gray'}
-                    bg={category === 'private' ? 'orange.500' : 'transparent'}
-                    color={category === 'private' ? 'white' : 'gray.500'}
+                    colorPalette={category === 'private' ? 'amber' : 'gray'}
                     borderRadius="full"
                     onClick={() => handleCategoryChange('private')}
-                    _hover={{
-                      bg: category === 'private' ? 'orange.600' : 'gray.100',
-                    }}
-                    shadow={category === 'private' ? 'sm' : 'none'}
                     fontSize={{ base: 'xs', md: 'sm' }}
                     px={{ base: 1.5, md: 3 }}
                     py={{ base: 0.5, md: 2 }}
@@ -381,25 +395,19 @@ export default function NoteEditor({
                     h={{ base: '24px', md: 'auto' }}
                   >
                     <Box display={{ base: 'block', md: 'none' }}>
-                      <Lock size={14} />
+                      <NoteCategoryIcon category="private" size={14} />
                     </Box>
                     <HStack display={{ base: 'none', md: 'flex' }} gap={1}>
-                      <Lock size={10} />
-                      <Text>Yksityinen</Text>
+                      <NoteCategoryIcon category="private" size={10} />
+                      <Text>{noteCategoryLabel('private')}</Text>
                     </HStack>
                   </Button>
                   <Button
                     size="xs"
                     variant={category === 'shared' ? 'solid' : 'ghost'}
                     colorPalette={category === 'shared' ? 'teal' : 'gray'}
-                    bg={category === 'shared' ? 'teal.500' : 'transparent'}
-                    color={category === 'shared' ? 'white' : 'gray.500'}
                     borderRadius="full"
                     onClick={() => handleCategoryChange('shared')}
-                    _hover={{
-                      bg: category === 'shared' ? 'teal.600' : 'gray.100',
-                    }}
-                    shadow={category === 'shared' ? 'sm' : 'none'}
                     fontSize={{ base: 'xs', md: 'sm' }}
                     px={{ base: 1.5, md: 3 }}
                     py={{ base: 0.5, md: 2 }}
@@ -407,45 +415,26 @@ export default function NoteEditor({
                     h={{ base: '24px', md: 'auto' }}
                   >
                     <Box display={{ base: 'block', md: 'none' }}>
-                      <Share size={14} />
+                      <NoteCategoryIcon category="shared" size={14} />
                     </Box>
                     <HStack display={{ base: 'none', md: 'flex' }} gap={1}>
-                      <Share size={10} />
-                      <Text>Jaettu</Text>
+                      <NoteCategoryIcon category="shared" size={10} />
+                      <Text>{noteCategoryLabel('shared')}</Text>
                     </HStack>
                   </Button>
                 </HStack>
               ) : (
-                <Badge
-                  colorPalette={category === 'shared' ? 'teal' : 'orange'}
-                  variant="solid"
-                  borderRadius="full"
-                  px={{ base: 2, md: 3 }}
-                  py={{ base: 1, md: 2 }}
-                  fontSize="xs"
-                  fontWeight="medium"
-                  display="flex"
-                  alignItems="center"
-                  gap={1}
-                  height={{ base: '24px', md: '32px' }}
-                >
-                  {category === 'shared' ? (
-                    <Share size={12} />
-                  ) : (
-                    <Lock size={12} />
-                  )}
-                  {category === 'shared' ? 'Jaettu' : 'Yksityinen'}
-                </Badge>
+                <NoteCategoryTag category={category} iconSize={12} size="sm" />
               )}
 
               <HStack gap={{ base: 0, md: 2 }} flexShrink={0} align="center">
-                {isSaving && <Spinner size="sm" color="blue.500" />}
+                {isSaving && <Spinner size="sm" color="ink.500" />}
 
                 {!isEditMode && note && (
                   <Button
                     size="xs"
                     onClick={enterEditMode}
-                    colorPalette="blue"
+                    colorPalette="ink"
                     fontSize={{ base: 'xs', md: 'sm' }}
                     px={{ base: 2, md: 3 }}
                     py={{ base: 0, md: 2 }}

@@ -6,35 +6,30 @@ import {
   CardRoot,
   CardBody,
   CardHeader,
+  Center,
   Container,
   Flex,
   Heading,
-  HStack,
   IconButton,
   Input,
   SimpleGrid,
+  Spinner,
   Text,
   VStack,
   useDisclosure,
 } from '@chakra-ui/react';
-import {
-  Plus,
-  MoreHorizontal,
-  Edit,
-  Trash2,
-  Share,
-  Lock,
-  Search,
-  X,
-  Download,
-} from 'lucide-react';
+import { Plus, MoreHorizontal, Edit, Trash2, Search, X } from 'lucide-react';
 import { useEffect, useState, useCallback } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
+import { extractPlainTextFromNoteHtml } from '@/lib/noteHtml';
+import { buildNotesMarkdownExport } from '@/lib/noteContent';
+import { NOTE_SECTIONS } from '@/lib/noteSections';
 import { formatDistanceToNow } from 'date-fns';
 import { fi } from 'date-fns/locale';
 import NoteEditor from './NoteEditor';
+import { NoteCategoryTag } from './NoteCategoryTag';
 import { toaster } from '@/components/ui/toaster';
 import {
   MenuRoot,
@@ -42,13 +37,16 @@ import {
   MenuContent,
   MenuItem,
 } from '@/components/ui/menu';
-import { Tag } from '@/components/ui/tag';
 
 interface NotesListProps {
   category: NoteCategory | 'all';
+  onRegisterMarkdownExport?: (fn: (() => void) | null) => void;
 }
 
-export default function NotesList({ category }: NotesListProps) {
+export default function NotesList({
+  category,
+  onRegisterMarkdownExport,
+}: NotesListProps) {
   const [notes, setNotes] = useState<Note[]>([]);
   const [filteredNotes, setFilteredNotes] = useState<Note[]>([]);
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
@@ -58,14 +56,6 @@ export default function NotesList({ category }: NotesListProps) {
   const { user } = useAuth();
   const { open: isOpen, onOpen, onClose } = useDisclosure();
 
-  // Helper function to extract text from HTML content
-  const extractTextFromHTML = useCallback((html: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-    return tempDiv.textContent || tempDiv.innerText || '';
-  }, []);
-
-  // Filter notes based on search query
   const filterNotes = useCallback(
     (notesToFilter: Note[], query: string): Note[] => {
       if (!query.trim()) return notesToFilter;
@@ -73,30 +63,40 @@ export default function NotesList({ category }: NotesListProps) {
       const searchTerm = query.toLowerCase().trim();
       return notesToFilter.filter(note => {
         const titleMatch = note.title.toLowerCase().includes(searchTerm);
-        const contentText = extractTextFromHTML(note.content);
+        const contentText = extractPlainTextFromNoteHtml(note.content);
         const contentMatch = contentText.toLowerCase().includes(searchTerm);
         return titleMatch || contentMatch;
       });
     },
-    [extractTextFromHTML]
+    []
   );
 
   useEffect(() => {
     if (!user) return;
 
-    const unsubscribe = getUserNotes(user.uid, category, notesData => {
-      setNotes(notesData);
-      setIsLoading(false);
-    });
+    const unsubscribe = getUserNotes(
+      user.uid,
+      category,
+      notesData => {
+        setNotes(notesData);
+        setIsLoading(false);
+      },
+      () => {
+        setIsLoading(false);
+        toaster.error({
+          title: 'Virhe',
+          description:
+            'Muistiinpanojen lataus epäonnistui. Tarkista verkko tai Firestore-indeksit.',
+        });
+      }
+    );
 
     return unsubscribe;
   }, [user, category]);
 
-  // Filter notes when notes or search query changes
   useEffect(() => {
     setFilteredNotes(filterNotes(notes, searchQuery));
   }, [notes, searchQuery, filterNotes]);
-
 
   const handleCreateNote = () => {
     setSelectedNote(null);
@@ -127,125 +127,7 @@ export default function NotesList({ category }: NotesListProps) {
     setTimeout(() => setPreventCardClick(false), 250);
   };
 
-  const getCategoryDisplay = (noteCategory: NoteCategory) => {
-    return noteCategory === 'shared' ? 'Jaettu' : 'Yksityinen';
-  };
-
-  const getCategoryIcon = (noteCategory: NoteCategory) => {
-    return noteCategory === 'shared' ? <Share size={14} /> : <Lock size={14} />;
-  };
-
-  const getCategoryColor = (noteCategory: NoteCategory) => {
-    return noteCategory === 'shared' ? 'teal' : 'orange';
-  };
-
-  const convertHTMLToMarkdown = (html: string): string => {
-    const tempDiv = document.createElement('div');
-    tempDiv.innerHTML = html;
-
-    const processNode = (node: Node): string => {
-      if (node.nodeType === Node.TEXT_NODE) {
-        return node.textContent || '';
-      }
-
-      if (node.nodeType !== Node.ELEMENT_NODE) {
-        return '';
-      }
-
-      const element = node as HTMLElement;
-      const children = Array.from(element.childNodes).map(processNode).join('');
-
-      switch (element.tagName.toLowerCase()) {
-        case 'p':
-          return children + '\n\n';
-        case 'br':
-          return '\n';
-        case 'strong':
-        case 'b':
-          return `**${children}**`;
-        case 'em':
-        case 'i':
-          return `*${children}*`;
-        case 'u':
-        case 's':
-          return `~~${children}~~`;
-        case 'a':
-          const href = element.getAttribute('href');
-          return href ? `[${children}](${href})` : children;
-        case 'h1':
-          return `# ${children}\n\n`;
-        case 'h2':
-          return `## ${children}\n\n`;
-        case 'h3':
-          return `### ${children}\n\n`;
-        case 'h4':
-          return `#### ${children}\n\n`;
-        case 'h5':
-          return `##### ${children}\n\n`;
-        case 'h6':
-          return `###### ${children}\n\n`;
-        case 'ul':
-          if (element.classList.contains('task-list')) {
-            return (
-              Array.from(element.children)
-                .map(li => processNode(li))
-                .join('') + '\n'
-            );
-          }
-          return (
-            Array.from(element.children)
-              .map(li => processNode(li))
-              .join('') + '\n'
-          );
-        case 'ol':
-          return (
-            Array.from(element.children)
-              .map((li, index) => {
-                const content = processNode(li).replace(/^- /, '');
-                return `${index + 1}. ${content}`;
-              })
-              .join('') + '\n'
-          );
-        case 'li':
-          if (element.classList.contains('task-item')) {
-            const checkbox = element.querySelector('input[type="checkbox"]');
-            const taskItem = element as HTMLElement;
-            const isChecked =
-              checkbox?.hasAttribute('checked') ||
-              taskItem.getAttribute('data-checked') === 'true';
-            const textContent = Array.from(element.childNodes)
-              .filter(
-                node =>
-                  node.nodeType === Node.TEXT_NODE ||
-                  (node.nodeType === Node.ELEMENT_NODE &&
-                    (node as HTMLElement).tagName !== 'INPUT')
-              )
-              .map(processNode)
-              .join('')
-              .trim();
-            return `- [${isChecked ? 'x' : ' '}] ${textContent}\n`;
-          }
-          return `- ${children.trim()}\n`;
-        case 'code':
-          return `\`${children}\``;
-        case 'pre':
-          return `\`\`\`\n${children}\n\`\`\`\n\n`;
-        case 'blockquote':
-          return (
-            children
-              .split('\n')
-              .map(line => (line ? `> ${line}` : '>'))
-              .join('\n') + '\n\n'
-          );
-        default:
-          return children;
-      }
-    };
-
-    return processNode(tempDiv).trim();
-  };
-
-  const exportNotesToMarkdown = () => {
+  const exportNotesToMarkdown = useCallback(() => {
     if (notes.length === 0) {
       toaster.error({
         title: 'Virhe',
@@ -254,33 +136,8 @@ export default function NotesList({ category }: NotesListProps) {
       return;
     }
 
-    // Convert notes to markdown format
-    let markdown = '# Paperi - Muistiinpanot\n\n';
-    markdown += `Viety: ${new Date().toLocaleString('fi-FI')}\n\n`;
-    markdown += '---\n\n';
+    const markdown = buildNotesMarkdownExport(notes);
 
-    notes.forEach((note, index) => {
-      // Add note metadata
-      markdown += `## ${note.title || 'Nimetön'}\n\n`;
-      markdown += `**Kategoria:** ${getCategoryDisplay(note.category)}\n\n`;
-      markdown += `**Luotu:** ${note.createdAt.toDate().toLocaleString('fi-FI')}\n\n`;
-      markdown += `**Päivitetty:** ${note.updatedAt.toDate().toLocaleString('fi-FI')}\n\n`;
-
-      if (note.lastOpened) {
-        markdown += `**Viimeksi avattu:** ${note.lastOpened.toDate().toLocaleString('fi-FI')}\n\n`;
-      }
-
-      // Add note content (convert HTML to markdown)
-      const contentMarkdown = convertHTMLToMarkdown(note.content);
-      markdown += `${contentMarkdown}\n\n`;
-
-      // Add separator between notes
-      if (index < notes.length - 1) {
-        markdown += '---\n\n';
-      }
-    });
-
-    // Create a Blob and download
     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
@@ -296,12 +153,19 @@ export default function NotesList({ category }: NotesListProps) {
       title: 'Onnistui',
       description: `${notes.length} muistiinpanoa viety markdownina.`,
     });
-  };
+  }, [notes]);
+
+  useEffect(() => {
+    onRegisterMarkdownExport?.(exportNotesToMarkdown);
+    return () => onRegisterMarkdownExport?.(null);
+  }, [onRegisterMarkdownExport, exportNotesToMarkdown]);
 
   if (isLoading) {
     return (
       <Container maxW="6xl" py={8}>
-        <Text>Ladataan muistiinpanoja...</Text>
+        <Center minH="40vh">
+          <Spinner size="lg" color="ink.500" />
+        </Center>
       </Container>
     );
   }
@@ -317,59 +181,58 @@ export default function NotesList({ category }: NotesListProps) {
           gap={{ base: 4, md: 0 }}
         >
           <Heading size={{ base: 'md', md: 'lg' }}>
-            {category === 'all'
-              ? 'Kaikki Muistiinpanot'
-              : category === 'shared'
-                ? 'Jaetut Muistiinpanot'
-                : 'Yksityiset Muistiinpanot'}
+            {NOTE_SECTIONS[category].pageTitle}
           </Heading>
-          <HStack gap={2} w={{ base: 'full', md: 'auto' }}>
-            <Button
-              variant="outline"
-              colorPalette="blue"
-              onClick={exportNotesToMarkdown}
-              size={{ base: 'md', md: 'md' }}
-              flex={{ base: 1, md: 'unset' }}
-            >
-              <Download size={20} />
-              Vie Markdown
-            </Button>
-            <Button
-              colorPalette="blue"
-              onClick={handleCreateNote}
-              size={{ base: 'md', md: 'md' }}
-              flex={{ base: 1, md: 'unset' }}
-            >
-              <Plus size={20} />
-              Uusi Muistiinpano
-            </Button>
-          </HStack>
+          <Button
+            colorPalette="ink"
+            onClick={handleCreateNote}
+            size={{ base: 'md', md: 'md' }}
+            w={{ base: 'full', md: 'auto' }}
+          >
+            <Plus size={20} />
+            Uusi Muistiinpano
+          </Button>
         </Flex>
 
-        {/* Search Input */}
         <Box mb={6} position="relative">
           <Box
             position="absolute"
-            left={3}
+            left={4}
             top="50%"
             transform="translateY(-50%)"
             zIndex={2}
             pointerEvents="none"
+            color="ink.500"
           >
-            <Search size={18} style={{ color: '#9CA3AF' }} />
+            <Search size={20} strokeWidth={2} aria-hidden />
           </Box>
           <Input
             placeholder="Hae muistiinpanojen otsikosta tai sisällöstä..."
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            size="md"
+            size="lg"
             bg="white"
-            borderColor="gray.300"
-            pl={10}
-            pr={searchQuery ? 10 : 4}
+            borderWidth="1px"
+            borderColor="paper.200"
+            borderRadius="xl"
+            pl={11}
+            pr={searchQuery ? 11 : 4}
+            color="gray.800"
+            _placeholder={{ color: 'gray.500' }}
+            boxShadow="sm"
+            _hover={{
+              borderColor: 'ink.200',
+              boxShadow: 'md',
+            }}
             _focus={{
-              borderColor: 'blue.400',
-              boxShadow: '0 0 0 1px var(--chakra-colors-blue-400)',
+              borderColor: 'ink.500',
+              boxShadow:
+                '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            }}
+            _focusVisible={{
+              borderColor: 'ink.500',
+              boxShadow:
+                '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
             }}
           />
           {searchQuery && (
@@ -401,7 +264,7 @@ export default function NotesList({ category }: NotesListProps) {
         ) : filteredNotes.length === 0 ? (
           <Box textAlign="center" py={20}>
             <Text fontSize="lg" color="gray.500">
-              Ei hakutuloksia haulle "{searchQuery}"
+              {`Ei hakutuloksia haulle "${searchQuery}"`}
             </Text>
             <Text fontSize="sm" color="gray.400" mt={2}>
               Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki
@@ -416,31 +279,20 @@ export default function NotesList({ category }: NotesListProps) {
                 size="sm"
                 variant="outline"
                 cursor="pointer"
+                borderRadius="xl"
+                borderColor="paper.200"
+                shadow="sm"
                 onClick={() => handleEditNote(note)}
                 _hover={{
                   shadow: 'md',
-                  borderColor: 'blue.200',
+                  borderColor: 'ink.200',
                 }}
                 transition="all 0.2s"
               >
                 <CardHeader pb={2}>
                   <Flex justify="space-between" align="start">
                     <VStack align="start" gap={3} flex={1}>
-                      <Tag
-                        size="sm"
-                        colorPalette={getCategoryColor(note.category)}
-                        variant="solid"
-                        borderRadius="full"
-                        px={2}
-                        py={1}
-                        display="flex"
-                        alignItems="center"
-                        gap={1}
-                        fontSize="xs"
-                        startElement={getCategoryIcon(note.category)}
-                      >
-                        {getCategoryDisplay(note.category)}
-                      </Tag>
+                      <NoteCategoryTag category={note.category} />
                       <Text
                         fontWeight="semibold"
                         fontSize="md"

@@ -19,13 +19,55 @@ import {
   CheckSquare,
   Bold,
   Italic,
-  Underline,
+  Strikethrough,
   Undo,
   Redo,
   Link as LinkIcon,
   Trash2,
 } from 'lucide-react';
-import { useEffect, useRef, useCallback } from 'react';
+import {
+  useEffect,
+  useRef,
+  useCallback,
+  type ReactElement,
+  type ReactNode,
+} from 'react';
+
+type EditorToolbarButtonProps = {
+  onClick: () => void;
+  isActive?: boolean;
+  children: ReactNode;
+  disabled?: boolean;
+  ariaLabel: string;
+};
+
+function EditorToolbarButton({
+  onClick,
+  isActive = false,
+  children,
+  disabled = false,
+  ariaLabel,
+}: EditorToolbarButtonProps) {
+  return (
+    <IconButton
+      aria-label={ariaLabel}
+      size="sm"
+      variant={isActive ? 'solid' : 'ghost'}
+      colorPalette={isActive ? 'ink' : 'gray'}
+      onClick={e => {
+        e.preventDefault();
+        e.stopPropagation();
+        onClick();
+      }}
+      onMouseDown={e => {
+        e.preventDefault();
+      }}
+      disabled={disabled}
+    >
+      {children as ReactElement}
+    </IconButton>
+  );
+}
 
 const AutoLink = Extension.create({
   name: 'autoLink',
@@ -415,54 +457,38 @@ export default function TipTapEditor({
         return;
       }
 
-      // In collaborative mode, be more conservative about updates to prevent conflicts
+      let applied = false;
+
       if (isCollaborativeMode && editor.isFocused) {
-        // Only update if the change is significant (more than just cursor position changes)
-        // This prevents minor formatting changes from overwriting user input
-        const currentText = editor.getText();
+        isUpdatingRef.current = true;
+        const { from, to } = editor.state.selection;
 
-        // Create a temporary editor to get the text of the new content
-        const tempDiv = document.createElement('div');
-        tempDiv.innerHTML = newContent;
-        const newText = tempDiv.textContent || tempDiv.innerText || '';
+        editor.commands.setContent(newContent, { emitUpdate: false });
 
-        // If the text content is substantially different, it's likely a real collaboration update
-        const textDifference = Math.abs(currentText.length - newText.length);
-        const significantChange =
-          textDifference > 5 ||
-          (textDifference > 0 &&
-            Math.abs(currentText.length - newText.length) /
-              Math.max(currentText.length, 1) >
-              0.1);
+        setTimeout(() => {
+          try {
+            const docSize = editor.state.doc.content.size;
+            const safeFrom = Math.min(from, docSize);
+            const safeTo = Math.min(to, docSize);
 
-        if (significantChange) {
-          isUpdatingRef.current = true;
-
-          const { from, to } = editor.state.selection;
-
-          editor.commands.setContent(newContent, { emitUpdate: false });
-
-          setTimeout(() => {
-            try {
-              const docSize = editor.state.doc.content.size;
-              const safeFrom = Math.min(from, docSize);
-              const safeTo = Math.min(to, docSize);
-
-              editor.commands.setTextSelection({ from: safeFrom, to: safeTo });
-            } catch (error) {
-              console.warn('Could not restore selection:', error);
-              editor.commands.focus();
-            }
-            isUpdatingRef.current = false;
-          }, 0);
-        }
+            editor.commands.setTextSelection({ from: safeFrom, to: safeTo });
+          } catch (error) {
+            console.warn('Could not restore selection:', error);
+            editor.commands.focus();
+          }
+          isUpdatingRef.current = false;
+        }, 0);
+        applied = true;
       } else if (!editor.isFocused) {
         isUpdatingRef.current = true;
         editor.commands.setContent(newContent);
         isUpdatingRef.current = false;
+        applied = true;
       }
 
-      lastContentRef.current = newContent;
+      if (applied) {
+        lastContentRef.current = newContent;
+      }
     },
     [editor, isCollaborativeMode]
   );
@@ -483,38 +509,6 @@ export default function TipTapEditor({
   if (!editor) {
     return null;
   }
-
-  const ToolbarButton = ({
-    onClick,
-    isActive = false,
-    children,
-    disabled = false,
-    ariaLabel,
-  }: {
-    onClick: () => void;
-    isActive?: boolean;
-    children: React.ReactNode;
-    disabled?: boolean;
-    ariaLabel: string;
-  }) => (
-    <IconButton
-      aria-label={ariaLabel}
-      size="sm"
-      variant={isActive ? 'solid' : 'ghost'}
-      colorPalette={isActive ? 'blue' : 'gray'}
-      onClick={e => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-      onMouseDown={e => {
-        e.preventDefault();
-      }}
-      disabled={disabled}
-    >
-      {children as React.ReactElement}
-    </IconButton>
-  );
 
   return (
     <Box
@@ -537,60 +531,60 @@ export default function TipTapEditor({
           flexShrink={0}
         >
           <HStack gap={{ base: 0.5, md: 1 }} wrap="wrap" justify="start">
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().toggleBold().run()}
               isActive={editor.isActive('bold')}
               ariaLabel="Lihavoi"
             >
               <Bold size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().toggleItalic().run()}
               isActive={editor.isActive('italic')}
               ariaLabel="Kursivoi"
             >
               <Italic size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().toggleStrike().run()}
               isActive={editor.isActive('strike')}
               ariaLabel="Yliviivaus"
             >
-              <Underline size={16} />
-            </ToolbarButton>
+              <Strikethrough size={16} />
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={addLink}
               isActive={editor.isActive('link')}
               ariaLabel="Linkki"
             >
               <LinkIcon size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
             <Separator
               orientation="vertical"
               height={{ base: '20px', md: '24px' }}
             />
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().toggleBulletList().run()}
               isActive={editor.isActive('bulletList')}
               ariaLabel="Luettelomerkkeillä"
             >
               <List size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().toggleOrderedList().run()}
               isActive={editor.isActive('orderedList')}
               ariaLabel="Numeroidulla listalla"
             >
               <ListOrdered size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => {
                 if (editor.isActive('taskList')) {
                   editor.chain().focus().liftListItem('taskItem').run();
@@ -602,9 +596,9 @@ export default function TipTapEditor({
               ariaLabel="Tehtävälista"
             >
               <CheckSquare size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={removeCompletedTasks}
               ariaLabel="Poista valitut tehtävät"
               disabled={(() => {
@@ -623,28 +617,28 @@ export default function TipTapEditor({
               })()}
             >
               <Trash2 size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
             <Separator
               orientation="vertical"
               height={{ base: '20px', md: '24px' }}
             />
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().undo().run()}
               disabled={!editor.can().undo()}
               ariaLabel="Kumoa"
             >
               <Undo size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
 
-            <ToolbarButton
+            <EditorToolbarButton
               onClick={() => editor.chain().focus().redo().run()}
               disabled={!editor.can().redo()}
               ariaLabel="Tee uudelleen"
             >
               <Redo size={16} />
-            </ToolbarButton>
+            </EditorToolbarButton>
           </HStack>
         </Box>
       )}

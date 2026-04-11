@@ -72,8 +72,10 @@ export function useKeyboardAware() {
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
-    // Initial setup
-    updateViewport();
+    // Defer to avoid synchronous setState in effect (see react-hooks/set-state-in-effect)
+    queueMicrotask(() => {
+      updateViewport();
+    });
 
     // Listen for viewport changes
     const handleResize = () => updateViewport();

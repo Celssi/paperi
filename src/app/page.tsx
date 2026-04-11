@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { Box, Spinner, Center } from '@chakra-ui/react';
 import { useAuth } from '@/context/AuthContext';
 import { NoteCategory } from '@/types';
@@ -12,6 +12,10 @@ import NotesList from '@/components/NotesList';
 export default function Home() {
   const { user, loading, isAllowedUser } = useAuth();
   const [activeTab, setActiveTab] = useState<NoteCategory | 'all'>('all');
+  const exportMarkdownRef = useRef<(() => void) | null>(null);
+  const registerMarkdownExport = useCallback((fn: (() => void) | null) => {
+    exportMarkdownRef.current = fn;
+  }, []);
 
   // Register PWA service worker and get install state
   const { isInstallable, installPWA } = usePWA();
@@ -19,7 +23,7 @@ export default function Home() {
   if (loading) {
     return (
       <Center h="100vh">
-        <Spinner size="xl" color="blue.500" />
+        <Spinner size="xl" color="ink.500" />
       </Center>
     );
   }
@@ -29,14 +33,18 @@ export default function Home() {
   }
 
   return (
-    <Box minH="100vh" bg="gray.50">
+    <Box minH="100vh" bg="paper.50">
       <AppHeader
         activeTab={activeTab}
         onTabChange={setActiveTab}
         isInstallable={isInstallable}
         onInstall={installPWA}
+        onExportMarkdown={() => exportMarkdownRef.current?.()}
       />
-      <NotesList category={activeTab} />
+      <NotesList
+        category={activeTab}
+        onRegisterMarkdownExport={registerMarkdownExport}
+      />
     </Box>
   );
 }

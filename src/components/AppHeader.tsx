@@ -21,6 +21,11 @@ import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
 import { toaster } from '@/components/ui/toaster';
 import { useAuth } from '@/context/AuthContext';
 import { NoteCategory } from '@/types';
+import {
+  NOTE_SECTION_ORDER,
+  NOTE_SECTIONS,
+  type NoteSectionKey,
+} from '@/lib/noteSections';
 import { useColorModeValue } from '@/components/ui/color-mode';
 import {
   DrawerRoot,
@@ -43,6 +48,7 @@ interface AppHeaderProps {
   onTabChange: (tab: NoteCategory | 'all') => void;
   isInstallable?: boolean;
   onInstall?: () => void;
+  onExportMarkdown?: () => void;
 }
 
 export default function AppHeader({
@@ -50,6 +56,7 @@ export default function AppHeader({
   onTabChange,
   isInstallable,
   onInstall,
+  onExportMarkdown,
 }: AppHeaderProps) {
   const { user, signOut } = useAuth();
   const bgColor = useColorModeValue('white', 'gray.800');
@@ -81,6 +88,8 @@ export default function AppHeader({
   return (
     <>
       <Box
+        as="header"
+        w="full"
         bg={bgColor}
         borderBottom="1px"
         borderColor={borderColor}
@@ -98,7 +107,7 @@ export default function AppHeader({
                 height="32px"
                 borderRadius="full"
               />
-              <Heading size={{ base: 'md', md: 'lg' }} color="blue.500">
+              <Heading size={{ base: 'md', md: 'lg' }} color="ink.600">
                 Paperi
               </Heading>
             </HStack>
@@ -111,19 +120,15 @@ export default function AppHeader({
                     onTabChange(details.value as NoteCategory | 'all')
                   }
                   variant="outline"
-                  colorPalette="blue"
-                  size="sm"
+                  colorPalette="ink"
+                  size="md"
                 >
-                  <TabsList>
-                    <TabsTrigger value="all" fontSize="sm">
-                      Kaikki
-                    </TabsTrigger>
-                    <TabsTrigger value="shared" fontSize="sm">
-                      Jaetut
-                    </TabsTrigger>
-                    <TabsTrigger value="private" fontSize="sm">
-                      Yksityiset
-                    </TabsTrigger>
+                  <TabsList gap={1} px={1} py={1}>
+                    {NOTE_SECTION_ORDER.map((key: NoteSectionKey) => (
+                      <TabsTrigger key={key} value={key} fontSize="sm" px={4}>
+                        {NOTE_SECTIONS[key].tabLabel}
+                      </TabsTrigger>
+                    ))}
                   </TabsList>
                 </TabsRoot>
 
@@ -131,7 +136,7 @@ export default function AppHeader({
                   <Button
                     onClick={onInstall}
                     size="sm"
-                    colorPalette="blue"
+                    colorPalette="ink"
                     variant="outline"
                   >
                     <Download size={16} />
@@ -159,6 +164,16 @@ export default function AppHeader({
                     <MenuItem value="user-info" fontSize="sm">
                       {user?.displayName || user?.email}
                     </MenuItem>
+                    {onExportMarkdown && (
+                      <MenuItem
+                        value="export-md"
+                        onClick={onExportMarkdown}
+                        fontSize="sm"
+                      >
+                        <Download size={16} />
+                        Vie Markdown
+                      </MenuItem>
+                    )}
                     <MenuItem
                       value="sign-out"
                       onClick={handleSignOut}
@@ -229,38 +244,37 @@ export default function AppHeader({
                 Muistiinpanot
               </Text>
 
-              <Button
-                variant={activeTab === 'all' ? 'solid' : 'ghost'}
-                colorPalette={activeTab === 'all' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleTabClick('all')}
-                size="md"
-              >
-                Kaikki Muistiinpanot
-              </Button>
+              {NOTE_SECTION_ORDER.map((key: NoteSectionKey) => (
+                <Button
+                  key={key}
+                  variant={activeTab === key ? 'solid' : 'ghost'}
+                  colorPalette={activeTab === key ? 'ink' : 'gray'}
+                  justifyContent="flex-start"
+                  w="full"
+                  onClick={() => handleTabClick(key)}
+                  size="md"
+                >
+                  {NOTE_SECTIONS[key].drawerLabel}
+                </Button>
+              ))}
 
-              <Button
-                variant={activeTab === 'shared' ? 'solid' : 'ghost'}
-                colorPalette={activeTab === 'shared' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleTabClick('shared')}
-                size="md"
-              >
-                Jaetut Muistiinpanot
-              </Button>
-
-              <Button
-                variant={activeTab === 'private' ? 'solid' : 'ghost'}
-                colorPalette={activeTab === 'private' ? 'blue' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
-                onClick={() => handleTabClick('private')}
-                size="md"
-              >
-                Yksityiset Muistiinpanot
-              </Button>
+              {onExportMarkdown && (
+                <Button
+                  onClick={() => {
+                    onExportMarkdown();
+                    onClose();
+                  }}
+                  w="full"
+                  justifyContent="flex-start"
+                  size="md"
+                  variant="outline"
+                  colorPalette="ink"
+                  mt={2}
+                >
+                  <Download size={16} />
+                  Vie Markdown
+                </Button>
+              )}
 
               {isInstallable && (
                 <Button
@@ -271,7 +285,7 @@ export default function AppHeader({
                   w="full"
                   justifyContent="flex-start"
                   size="md"
-                  colorPalette="blue"
+                  colorPalette="ink"
                   variant="outline"
                   mt={4}
                 >

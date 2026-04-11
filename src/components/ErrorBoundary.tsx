@@ -1,7 +1,14 @@
 'use client';
 
 import React, { Component, ErrorInfo, ReactNode } from 'react';
-import { Box, Button, Container, Heading, Text, VStack } from '@chakra-ui/react';
+import {
+  Box,
+  Button,
+  Container,
+  Heading,
+  Text,
+  VStack,
+} from '@chakra-ui/react';
 
 interface Props {
   children: ReactNode;
@@ -38,11 +45,7 @@ export default class ErrorBoundary extends Component<Props, State> {
             <Text color="gray.600">
               Sovelluksessa tapahtui odottamaton virhe. Yritä päivittää sivu.
             </Text>
-            <Button
-              colorPalette="blue"
-              onClick={this.handleReload}
-              size="lg"
-            >
+            <Button colorPalette="ink" onClick={this.handleReload} size="lg">
               Päivitä sivu
             </Button>
           </VStack>

@@ -41,7 +41,7 @@ export const viewport = {
   userScalable: true,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
-  themeColor: '#3182ce',
+  themeColor: '#5a6d82',
 };
 
 export default function RootLayout({
