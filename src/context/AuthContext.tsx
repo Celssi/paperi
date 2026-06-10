@@ -2,7 +2,7 @@
 
 import {
   createContext,
-  useContext,
+  use,
   useEffect,
   useState,
   useCallback,
@@ -27,6 +27,15 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+async function signOut() {
+  try {
+    await firebaseSignOut(auth);
+  } catch (error) {
+    console.error('Error signing out:', error);
+    throw error;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<FirebaseUser | null>(null);
@@ -67,7 +76,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return unsubscribe;
   }, [isAllowedUser]);
 
-  const signInWithGoogle = async (): Promise<boolean> => {
+  const signInWithGoogle = useCallback(async (): Promise<boolean> => {
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const userEmail = result.user.email;
@@ -87,16 +96,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       console.error('Error signing in with Google:', error);
       throw error;
     }
-  };
-
-  const signOut = async () => {
-    try {
-      await firebaseSignOut(auth);
-    } catch (error) {
-      console.error('Error signing out:', error);
-      throw error;
-    }
-  };
+  }, [isAllowedUser]);
 
   const value = {
     user,
@@ -110,7 +110,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 }
 
 export function useAuth() {
-  const context = useContext(AuthContext);
+  const context = use(AuthContext);
   if (context === undefined) {
     throw new Error('useAuth must be used within an AuthProvider');
   }

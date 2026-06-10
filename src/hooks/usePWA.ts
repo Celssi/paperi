@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 
 interface BeforeInstallPromptEvent extends Event {
   readonly platforms: string[];
@@ -11,25 +11,35 @@ interface BeforeInstallPromptEvent extends Event {
   prompt(): Promise<void>;
 }
 
+function subscribeToStandaloneMode(callback: () => void) {
+  const mediaQuery = window.matchMedia('(display-mode: standalone)');
+  mediaQuery.addEventListener('change', callback);
+  return () => mediaQuery.removeEventListener('change', callback);
+}
+
+function getIsInstalledSnapshot() {
+  const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
+  const isInWebAppiOS =
+    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
+    true;
+  return isStandalone || isInWebAppiOS;
+}
+
+function getIsInstalledServerSnapshot() {
+  return false;
+}
+
 export function usePWA() {
   const [deferredPrompt, setDeferredPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
-  const [isInstalled, setIsInstalled] = useState(false);
+  const isInstalled = useSyncExternalStore(
+    subscribeToStandaloneMode,
+    getIsInstalledSnapshot,
+    getIsInstalledServerSnapshot
+  );
 
   useEffect(() => {
-    // Check if app is already installed
-    const checkIfInstalled = () => {
-      const isStandalone = window.matchMedia(
-        '(display-mode: standalone)'
-      ).matches;
-      const isInWebAppiOS = (window.navigator as any).standalone === true;
-      setIsInstalled(isStandalone || isInWebAppiOS);
-    };
-
-    checkIfInstalled();
-
-    // Register service worker
     if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker
@@ -39,7 +49,6 @@ export function usePWA() {
               console.log('SW registered: ', registration);
             }
 
-            // Check for updates
             registration.addEventListener('updatefound', () => {
               const newWorker = registration.installing;
               if (newWorker) {
@@ -48,16 +57,12 @@ export function usePWA() {
                     newWorker.state === 'installed' &&
                     navigator.serviceWorker.controller
                   ) {
-                    // New content is available, prompt user to refresh
-                    // Show user notification about update
                     if (
                       confirm(
                         'Uusi versio on saatavilla! Haluatko päivittää sivun?'
                       )
                     ) {
-                      // Tell the new service worker to skip waiting
                       newWorker.postMessage({ type: 'SKIP_WAITING' });
-                      // Reload the page
                       window.location.reload();
                     }
                   }
@@ -73,18 +78,15 @@ export function usePWA() {
       });
     }
 
-    // Handle beforeinstallprompt event
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
     };
 
-    // Handle app installed event
     const handleAppInstalled = () => {
       setDeferredPrompt(null);
       setIsInstallable(false);
-      setIsInstalled(true);
     };
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstallPrompt);

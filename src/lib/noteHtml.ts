@@ -85,16 +85,17 @@ export function convertNoteHtmlToMarkdown(html: string): string {
           const isChecked =
             checkbox?.hasAttribute('checked') ||
             taskItem.getAttribute('data-checked') === 'true';
-          const textContent = Array.from(element.childNodes)
-            .filter(
-              n =>
-                n.nodeType === Node.TEXT_NODE ||
-                (n.nodeType === Node.ELEMENT_NODE &&
-                  (n as HTMLElement).tagName !== 'INPUT')
-            )
-            .map(processNode)
-            .join('')
-            .trim();
+          let textContent = '';
+          for (const n of Array.from(element.childNodes)) {
+            if (
+              n.nodeType === Node.TEXT_NODE ||
+              (n.nodeType === Node.ELEMENT_NODE &&
+                (n as HTMLElement).tagName !== 'INPUT')
+            ) {
+              textContent += processNode(n);
+            }
+          }
+          textContent = textContent.trim();
           return `- [${isChecked ? 'x' : ' '}] ${textContent}\n`;
         }
         return `- ${children.trim()}\n`;

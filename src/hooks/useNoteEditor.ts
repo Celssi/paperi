@@ -1,0 +1,378 @@
+'use client';
+
+import {
+  useReducer,
+  useCallback,
+  useRef,
+  useEffect,
+  useLayoutEffect,
+} from 'react';
+import { toaster } from '@/components/ui/toaster';
+import { useAuth } from '@/context/AuthContext';
+import { Note, NoteCategory } from '@/types';
+import {
+  createNote,
+  updateNote,
+  subscribeToNote,
+  updateLastOpened,
+} from '@/lib/firestore';
+
+type EditorState = {
+  title: string;
+  content: string;
+  category: NoteCategory;
+  currentNoteId: string | null;
+  hasChanges: boolean;
+  isEditMode: boolean;
+  isSaving: boolean;
+};
+
+type EditorAction =
+  | { type: 'SET_TITLE'; title: string }
+  | { type: 'SET_CONTENT'; content: string }
+  | { type: 'SET_CATEGORY'; category: NoteCategory }
+  | { type: 'SET_CURRENT_NOTE_ID'; id: string }
+  | { type: 'SET_HAS_CHANGES'; hasChanges: boolean }
+  | { type: 'SET_IS_EDIT_MODE'; isEditMode: boolean }
+  | { type: 'SET_IS_SAVING'; isSaving: boolean }
+  | {
+      type: 'SYNC_REMOTE';
+      title?: string;
+      content?: string;
+      category?: NoteCategory;
+    }
+  | { type: 'SAVE_COMPLETE' };
+
+export function getNoteEditorInitialState(
+  note: Note | null | undefined,
+  defaultCategory: NoteCategory
+): EditorState {
+  if (note) {
+    return {
+      title: note.title,
+      content: note.content,
+      category: note.category,
+      currentNoteId: note.id,
+      hasChanges: false,
+      isEditMode: false,
+      isSaving: false,
+    };
+  }
+  return {
+    title: '',
+    content: '',
+    category: defaultCategory,
+    currentNoteId: null,
+    hasChanges: false,
+    isEditMode: true,
+    isSaving: false,
+  };
+}
+
+function editorReducer(state: EditorState, action: EditorAction): EditorState {
+  switch (action.type) {
+    case 'SET_TITLE':
+      return { ...state, title: action.title };
+    case 'SET_CONTENT':
+      return { ...state, content: action.content };
+    case 'SET_CATEGORY':
+      return { ...state, category: action.category };
+    case 'SET_CURRENT_NOTE_ID':
+      return { ...state, currentNoteId: action.id };
+    case 'SET_HAS_CHANGES':
+      return { ...state, hasChanges: action.hasChanges };
+    case 'SET_IS_EDIT_MODE':
+      return { ...state, isEditMode: action.isEditMode };
+    case 'SET_IS_SAVING':
+      return { ...state, isSaving: action.isSaving };
+    case 'SYNC_REMOTE':
+      return {
+        ...state,
+        ...(action.title !== undefined ? { title: action.title } : {}),
+        ...(action.content !== undefined ? { content: action.content } : {}),
+        ...(action.category !== undefined ? { category: action.category } : {}),
+      };
+    case 'SAVE_COMPLETE':
+      return { ...state, hasChanges: false, isSaving: false };
+    default:
+      return state;
+  }
+}
+
+export function useNoteEditor(
+  initialState: EditorState,
+  noteId: string | null,
+  onClose: () => void
+) {
+  const [state, dispatch] = useReducer(editorReducer, initialState);
+  const { user } = useAuth();
+
+  const debounceTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const typingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const titleInputRef = useRef<HTMLInputElement | null>(null);
+  const isTypingRef = useRef(false);
+  const stateRef = useRef(state);
+
+  useLayoutEffect(() => {
+    stateRef.current = state;
+  }, [state]);
+
+  useEffect(() => {
+    if (!noteId) return;
+
+    updateLastOpened(noteId).catch(error => {
+      console.error('Failed to update lastOpened:', error);
+    });
+
+    const unsubscribe = subscribeToNote(
+      noteId,
+      updatedNote => {
+        if (updatedNote === null) {
+          toaster.info({
+            title: 'Muistiinpano poistettu',
+            description: 'Muistiinpano on poistettu.',
+          });
+          onClose();
+          return;
+        }
+
+        const current = stateRef.current;
+        const isSharedNote = updatedNote.category === 'shared';
+
+        const shouldUpdateContent = isSharedNote
+          ? !current.isSaving && !isTypingRef.current
+          : !current.isEditMode ||
+            (!current.hasChanges && !current.isSaving && !isTypingRef.current);
+
+        const syncAction: Extract<EditorAction, { type: 'SYNC_REMOTE' }> = {
+          type: 'SYNC_REMOTE',
+        };
+
+        if (shouldUpdateContent) {
+          if (updatedNote.content !== current.content) {
+            syncAction.content = updatedNote.content;
+          }
+          if (updatedNote.title !== current.title) {
+            syncAction.title = updatedNote.title;
+          }
+        }
+
+        if (updatedNote.category !== current.category) {
+          syncAction.category = updatedNote.category;
+        }
+
+        if (
+          syncAction.title !== undefined ||
+          syncAction.content !== undefined ||
+          syncAction.category !== undefined
+        ) {
+          dispatch(syncAction);
+        }
+      },
+      () => {
+        toaster.error({
+          title: 'Virhe',
+          description:
+            'Muistiinpanon kuuntelu epäonnistui. Tarkista verkko tai oikeudet.',
+        });
+      }
+    );
+
+    return unsubscribe;
+  }, [noteId, onClose]);
+
+  useEffect(() => {
+    const debounceTimeout = debounceTimeoutRef;
+    const typingTimeout = typingTimeoutRef;
+
+    return () => {
+      const debounceId = debounceTimeout.current;
+      const typingId = typingTimeout.current;
+      if (debounceId) clearTimeout(debounceId);
+      if (typingId) clearTimeout(typingId);
+    };
+  }, []);
+
+  const autoSave = useCallback(
+    async (
+      forceTitle?: string,
+      forceContent?: string,
+      forceCategory?: NoteCategory,
+      allowViewMode?: boolean
+    ) => {
+      if (!user || state.isSaving || (!state.isEditMode && !allowViewMode)) {
+        return;
+      }
+
+      const activeElement = document.activeElement as HTMLElement;
+      const wasTitleInputFocused = activeElement === titleInputRef.current;
+
+      dispatch({ type: 'SET_IS_SAVING', isSaving: true });
+      try {
+        const currentTitle =
+          forceTitle !== undefined ? forceTitle : state.title;
+        const currentContent =
+          forceContent !== undefined ? forceContent : state.content;
+        const currentCategory =
+          forceCategory !== undefined ? forceCategory : state.category;
+
+        const noteData = {
+          title: currentTitle.trim() || 'Nimetön',
+          content: currentContent,
+          category: currentCategory,
+          createdBy: user.uid,
+        };
+
+        if (state.currentNoteId) {
+          await updateNote(state.currentNoteId, noteData);
+        } else {
+          const newNoteId = await createNote(noteData);
+          dispatch({ type: 'SET_CURRENT_NOTE_ID', id: newNoteId });
+        }
+
+        dispatch({ type: 'SAVE_COMPLETE' });
+      } catch (error) {
+        console.error('Auto-save failed:', error);
+        dispatch({ type: 'SET_IS_SAVING', isSaving: false });
+        toaster.error({
+          title: 'Virhe',
+          description:
+            'Automaattinen tallennus epäonnistui. Yritä tallentaa manuaalisesti.',
+        });
+      } finally {
+        if (wasTitleInputFocused && titleInputRef.current) {
+          setTimeout(() => {
+            titleInputRef.current?.focus();
+            const input = titleInputRef.current;
+            if (input) {
+              const length = input.value.length;
+              input.setSelectionRange(length, length);
+            }
+          }, 10);
+        }
+      }
+    },
+    [user, state]
+  );
+
+  const enterEditMode = useCallback(() => {
+    dispatch({ type: 'SET_IS_EDIT_MODE', isEditMode: true });
+    setTimeout(() => {
+      titleInputRef.current?.focus();
+    }, 100);
+  }, []);
+
+  const exitEditMode = useCallback(async () => {
+    if (state.hasChanges && !state.isSaving) {
+      await autoSave();
+    }
+
+    dispatch({ type: 'SET_IS_EDIT_MODE', isEditMode: false });
+  }, [state.hasChanges, state.isSaving, autoSave]);
+
+  const handleContentChange = useCallback(
+    (newContent: string) => {
+      const isCheckboxChange =
+        !state.isEditMode &&
+        state.content !== newContent &&
+        (newContent.includes('data-checked="true"') ||
+          newContent.includes('data-checked="false"'));
+
+      if (!state.isEditMode && !isCheckboxChange) return;
+
+      dispatch({ type: 'SET_CONTENT', content: newContent });
+      dispatch({ type: 'SET_HAS_CHANGES', hasChanges: true });
+
+      if (state.isEditMode) {
+        isTypingRef.current = true;
+      }
+
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      if (state.isEditMode) {
+        typingTimeoutRef.current = setTimeout(() => {
+          isTypingRef.current = false;
+        }, 500);
+      }
+
+      const autoSaveDelay = isCheckboxChange
+        ? 100
+        : state.category === 'shared'
+          ? 400
+          : 800;
+      debounceTimeoutRef.current = setTimeout(() => {
+        autoSave(undefined, newContent, undefined, isCheckboxChange);
+      }, autoSaveDelay);
+    },
+    [autoSave, state.isEditMode, state.category, state.content]
+  );
+
+  const handleTitleChange = useCallback(
+    (newTitle: string) => {
+      if (!state.isEditMode) return;
+
+      dispatch({ type: 'SET_TITLE', title: newTitle });
+      dispatch({ type: 'SET_HAS_CHANGES', hasChanges: true });
+      isTypingRef.current = true;
+
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+      if (typingTimeoutRef.current) {
+        clearTimeout(typingTimeoutRef.current);
+      }
+
+      typingTimeoutRef.current = setTimeout(() => {
+        isTypingRef.current = false;
+      }, 300);
+
+      const titleAutoSaveDelay = state.category === 'shared' ? 600 : 1200;
+      debounceTimeoutRef.current = setTimeout(() => {
+        autoSave(newTitle, undefined, undefined);
+      }, titleAutoSaveDelay);
+    },
+    [autoSave, state.isEditMode, state.category]
+  );
+
+  const handleCategoryChange = useCallback(
+    (newCategory: NoteCategory) => {
+      if (!state.isEditMode) return;
+
+      dispatch({ type: 'SET_CATEGORY', category: newCategory });
+      dispatch({ type: 'SET_HAS_CHANGES', hasChanges: true });
+
+      if (debounceTimeoutRef.current) {
+        clearTimeout(debounceTimeoutRef.current);
+      }
+
+      debounceTimeoutRef.current = setTimeout(() => {
+        autoSave(undefined, undefined, newCategory);
+      }, 500);
+    },
+    [autoSave, state.isEditMode]
+  );
+
+  const handleClose = useCallback(async () => {
+    if (state.hasChanges && !state.isSaving && state.isEditMode) {
+      await autoSave();
+    }
+
+    onClose();
+  }, [state.hasChanges, state.isSaving, state.isEditMode, autoSave, onClose]);
+
+  return {
+    state,
+    titleInputRef,
+    enterEditMode,
+    exitEditMode,
+    handleContentChange,
+    handleTitleChange,
+    handleCategoryChange,
+    handleClose,
+  };
+}

@@ -1,0 +1,7 @@
+{
+  "lint": true,
+  "rules": {
+    "react-doctor/async-parallel": "off",
+    "react-doctor/no-event-handler": "off"
+  }
+}

@@ -9,246 +9,10 @@ import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
-import { Extension } from '@tiptap/core';
-import { Plugin, PluginKey } from '@tiptap/pm/state';
-import { Node } from '@tiptap/pm/model';
-import { Box, HStack, IconButton, Separator } from '@chakra-ui/react';
-import {
-  List,
-  ListOrdered,
-  CheckSquare,
-  Bold,
-  Italic,
-  Strikethrough,
-  Undo,
-  Redo,
-  Link as LinkIcon,
-  Trash2,
-} from 'lucide-react';
-import {
-  useEffect,
-  useRef,
-  useCallback,
-  type ReactElement,
-  type ReactNode,
-} from 'react';
-
-type EditorToolbarButtonProps = {
-  onClick: () => void;
-  isActive?: boolean;
-  children: ReactNode;
-  disabled?: boolean;
-  ariaLabel: string;
-};
-
-function EditorToolbarButton({
-  onClick,
-  isActive = false,
-  children,
-  disabled = false,
-  ariaLabel,
-}: EditorToolbarButtonProps) {
-  return (
-    <IconButton
-      aria-label={ariaLabel}
-      size="sm"
-      variant={isActive ? 'solid' : 'ghost'}
-      colorPalette={isActive ? 'ink' : 'gray'}
-      onClick={e => {
-        e.preventDefault();
-        e.stopPropagation();
-        onClick();
-      }}
-      onMouseDown={e => {
-        e.preventDefault();
-      }}
-      disabled={disabled}
-    >
-      {children as ReactElement}
-    </IconButton>
-  );
-}
-
-const AutoLink = Extension.create({
-  name: 'autoLink',
-
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        props: {
-          handlePaste(view, event) {
-            const text = event.clipboardData?.getData('text/plain');
-            if (!text) return false;
-
-            const urlPattern = /^(https?:\/\/[^\s]+|www\.[^\s]+)$/i;
-            const trimmedText = text.trim();
-
-            if (urlPattern.test(trimmedText)) {
-              const { tr } = view.state;
-              const { from, to } = view.state.selection;
-
-              let url = trimmedText;
-              if (url.startsWith('www.')) {
-                url = 'https://' + url;
-              }
-
-              tr.insertText(trimmedText, from, to);
-
-              const linkMark = view.state.schema.marks.link.create({
-                href: url,
-              });
-              tr.addMark(from, from + trimmedText.length, linkMark);
-
-              view.dispatch(tr);
-              return true;
-            }
-            return false;
-          },
-
-          transformPastedText(text) {
-            const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-
-            return text.replace(urlRegex, match => {
-              return match;
-            });
-          },
-
-          handleDOMEvents: {
-            paste(view, event) {
-              setTimeout(() => {
-                const { tr, selection } = view.state;
-                const { from } = selection;
-
-                const doc = view.state.doc;
-                const startPos = Math.max(0, from - 100);
-                const endPos = Math.min(doc.content.size, from + 100);
-                const textContent = doc.textBetween(startPos, endPos);
-
-                const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
-                let match;
-                let newTr = tr;
-
-                while ((match = urlRegex.exec(textContent)) !== null) {
-                  const matchStartPos = startPos + match.index;
-                  const matchEndPos = matchStartPos + match[0].length;
-
-                  if (matchStartPos >= 0 && matchEndPos <= doc.content.size) {
-                    const existingMarks = doc.rangeHasMark(
-                      matchStartPos,
-                      matchEndPos,
-                      view.state.schema.marks.link
-                    );
-
-                    if (!existingMarks) {
-                      let url = match[0];
-                      if (url.startsWith('www.')) {
-                        url = 'https://' + url;
-                      }
-
-                      const linkMark = view.state.schema.marks.link.create({
-                        href: url,
-                      });
-                      newTr = newTr.addMark(
-                        matchStartPos,
-                        matchEndPos,
-                        linkMark
-                      );
-                    }
-                  }
-                }
-
-                if (newTr.steps.length > 0) {
-                  view.dispatch(newTr);
-                }
-              }, 50);
-
-              return false;
-            },
-          },
-        },
-      }),
-    ];
-  },
-});
-
-// Extension to handle read-only checkbox clicks
-const ReadOnlyCheckboxPlugin = Extension.create({
-  name: 'readOnlyCheckboxPlugin',
-
-  addProseMirrorPlugins() {
-    return [
-      new Plugin({
-        key: new PluginKey('readOnlyCheckbox'),
-        props: {
-          handleDOMEvents: {
-            click: (view, event) => {
-              if (view.editable) return false;
-
-              const target = event.target as HTMLInputElement;
-
-              if (target.type === 'checkbox') {
-                const taskItem = target.closest('li.task-item');
-
-                if (taskItem) {
-                  // Find the exact taskItem node that matches this DOM element
-                  try {
-                    let taskItemPos: number | null = null;
-                    let taskItemNode: Node | null = null;
-
-                    // Get the text content of the clicked task item to match it
-                    const clickedTaskText = taskItem.textContent?.trim() || '';
-
-                    // Search through all taskItem nodes to find the one with matching text
-                    view.state.doc.descendants((node, pos) => {
-                      if (node.type.name === 'taskItem') {
-                        const nodeText = node.textContent?.trim() || '';
-
-                        if (nodeText === clickedTaskText) {
-                          taskItemPos = pos;
-                          taskItemNode = node;
-                          return false; // Stop searching
-                        }
-                      }
-                      return true; // Continue searching
-                    });
-
-                    if (taskItemNode && taskItemPos !== null) {
-                      const nodeAttrs = (taskItemNode as any).attrs;
-                      const newChecked = !nodeAttrs.checked;
-
-                      const tr = view.state.tr.setNodeMarkup(
-                        taskItemPos,
-                        undefined,
-                        {
-                          ...nodeAttrs,
-                          checked: newChecked,
-                        }
-                      );
-
-                      view.dispatch(tr);
-
-                      // Update the DOM checkbox state immediately
-                      setTimeout(() => {
-                        const checkbox = target as HTMLInputElement;
-                        checkbox.checked = newChecked;
-                      }, 0);
-
-                      event.preventDefault();
-                      return true;
-                    }
-                  } catch (e) {
-                    // Continue if error
-                  }
-                }
-              }
-              return false;
-            },
-          },
-        },
-      }),
-    ];
-  },
-});
+import { Box } from '@chakra-ui/react';
+import { useLayoutEffect, useRef, useCallback } from 'react';
+import { AutoLink, ReadOnlyCheckboxPlugin } from './tiptapExtensions';
+import TipTapToolbar from './TipTapToolbar';
 
 interface TipTapEditorProps {
   content?: string;
@@ -266,6 +30,13 @@ export default function TipTapEditor({
   isCollaborativeMode = false,
 }: TipTapEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
+  const lastContentRef = useRef(content);
+  const isUpdatingRef = useRef(false);
+  const onChangeRef = useRef(onChange);
+
+  useLayoutEffect(() => {
+    onChangeRef.current = onChange;
+  }, [onChange]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -275,7 +46,7 @@ export default function TipTapEditor({
         bulletList: false,
         orderedList: false,
         listItem: false,
-        link: false, // Disable the default link extension
+        link: false,
       }),
       BulletList.configure({
         HTMLAttributes: {
@@ -313,16 +84,14 @@ export default function TipTapEditor({
     ],
     content,
     editable,
-    onUpdate: ({ editor, transaction }) => {
-      const html = editor.getHTML();
+    onUpdate: ({ editor: ed, transaction }) => {
+      const html = ed.getHTML();
+      lastContentRef.current = html;
 
-      // In edit mode, always save changes
-      if (editor.isEditable) {
-        onChange?.(html);
-      }
-      // In read-only mode, only save if there are actual changes (steps > 0)
-      else if (!editor.isEditable && transaction.steps.length > 0) {
-        onChange?.(html);
+      if (ed.isEditable) {
+        onChangeRef.current?.(html);
+      } else if (!ed.isEditable && transaction.steps.length > 0) {
+        onChangeRef.current?.(html);
       }
     },
     editorProps: {
@@ -334,9 +103,6 @@ export default function TipTapEditor({
       },
     },
   });
-
-  const lastContentRef = useRef(content);
-  const isUpdatingRef = useRef(false);
 
   const addLink = useCallback(() => {
     if (!editor) return;
@@ -385,7 +151,6 @@ export default function TipTapEditor({
     const { tr, doc } = editor.state;
     const positionsToDelete: Array<{ from: number; to: number }> = [];
 
-    // Find all completed task items
     doc.descendants((node, pos) => {
       if (node.type.name === 'taskItem') {
         const attrs = node.attrs as { checked?: boolean };
@@ -397,7 +162,6 @@ export default function TipTapEditor({
 
     if (positionsToDelete.length === 0) return;
 
-    // Delete from end to start to maintain correct positions
     positionsToDelete.sort((a, b) => b.from - a.from);
 
     let newTr = tr;
@@ -408,15 +172,12 @@ export default function TipTapEditor({
     if (newTr.steps.length > 0) {
       editor.view.dispatch(newTr);
 
-      // After deletion, check for and remove empty task lists
-      // Use requestAnimationFrame to ensure the DOM is updated first
       requestAnimationFrame(() => {
         const updatedDoc = editor.state.doc;
         const emptyTaskLists: Array<{ from: number; to: number }> = [];
 
         updatedDoc.descendants((node, pos) => {
           if (node.type.name === 'taskList') {
-            // Check if the task list has any task items
             const hasTaskItems = node.content.content.some(
               child => child.type.name === 'taskItem'
             );
@@ -426,7 +187,6 @@ export default function TipTapEditor({
           }
         });
 
-        // Remove empty task lists from end to start
         if (emptyTaskLists.length > 0) {
           emptyTaskLists.sort((a, b) => b.from - a.from);
           let finalTr = editor.state.tr;
@@ -439,12 +199,12 @@ export default function TipTapEditor({
           }
         }
 
-        // Trigger onChange to save the changes
         const html = editor.getHTML();
-        onChange?.(html);
+        lastContentRef.current = html;
+        onChangeRef.current?.(html);
       });
     }
-  }, [editor, onChange]);
+  }, [editor]);
 
   const updateContentCollaboratively = useCallback(
     (newContent: string) => {
@@ -481,7 +241,7 @@ export default function TipTapEditor({
         applied = true;
       } else if (!editor.isFocused) {
         isUpdatingRef.current = true;
-        editor.commands.setContent(newContent);
+        editor.commands.setContent(newContent, { emitUpdate: false });
         isUpdatingRef.current = false;
         applied = true;
       }
@@ -493,18 +253,17 @@ export default function TipTapEditor({
     [editor, isCollaborativeMode]
   );
 
-  useEffect(() => {
+  useLayoutEffect(() => {
+    if (editor && editor.isEditable !== editable) {
+      editor.setEditable(editable);
+    }
+  }, [editor, editable]);
+
+  useLayoutEffect(() => {
     if (editor && content !== lastContentRef.current) {
       updateContentCollaboratively(content);
     }
   }, [content, editor, updateContentCollaboratively]);
-
-  // Handle editable state changes
-  useEffect(() => {
-    if (editor) {
-      editor.setEditable(editable);
-    }
-  }, [editor, editable]);
 
   if (!editor) {
     return null;
@@ -524,123 +283,11 @@ export default function TipTapEditor({
       className="mobile-keyboard-aware"
     >
       {editable && (
-        <Box
-          p={{ base: 0, md: 2 }}
-          borderBottom="1px"
-          borderColor="gray.200"
-          flexShrink={0}
-        >
-          <HStack gap={{ base: 0.5, md: 1 }} wrap="wrap" justify="start">
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().toggleBold().run()}
-              isActive={editor.isActive('bold')}
-              ariaLabel="Lihavoi"
-            >
-              <Bold size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().toggleItalic().run()}
-              isActive={editor.isActive('italic')}
-              ariaLabel="Kursivoi"
-            >
-              <Italic size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().toggleStrike().run()}
-              isActive={editor.isActive('strike')}
-              ariaLabel="Yliviivaus"
-            >
-              <Strikethrough size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={addLink}
-              isActive={editor.isActive('link')}
-              ariaLabel="Linkki"
-            >
-              <LinkIcon size={16} />
-            </EditorToolbarButton>
-
-            <Separator
-              orientation="vertical"
-              height={{ base: '20px', md: '24px' }}
-            />
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().toggleBulletList().run()}
-              isActive={editor.isActive('bulletList')}
-              ariaLabel="Luettelomerkkeillä"
-            >
-              <List size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().toggleOrderedList().run()}
-              isActive={editor.isActive('orderedList')}
-              ariaLabel="Numeroidulla listalla"
-            >
-              <ListOrdered size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={() => {
-                if (editor.isActive('taskList')) {
-                  editor.chain().focus().liftListItem('taskItem').run();
-                } else {
-                  editor.chain().focus().toggleTaskList().run();
-                }
-              }}
-              isActive={editor.isActive('taskList')}
-              ariaLabel="Tehtävälista"
-            >
-              <CheckSquare size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={removeCompletedTasks}
-              ariaLabel="Poista valitut tehtävät"
-              disabled={(() => {
-                let hasCompletedTask = false;
-                editor.state.doc.descendants(node => {
-                  if (node.type.name === 'taskItem') {
-                    const attrs = node.attrs as { checked?: boolean };
-                    if (attrs.checked === true) {
-                      hasCompletedTask = true;
-                      return false; // Stop searching
-                    }
-                  }
-                  return true; // Continue searching
-                });
-                return !hasCompletedTask;
-              })()}
-            >
-              <Trash2 size={16} />
-            </EditorToolbarButton>
-
-            <Separator
-              orientation="vertical"
-              height={{ base: '20px', md: '24px' }}
-            />
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().undo().run()}
-              disabled={!editor.can().undo()}
-              ariaLabel="Kumoa"
-            >
-              <Undo size={16} />
-            </EditorToolbarButton>
-
-            <EditorToolbarButton
-              onClick={() => editor.chain().focus().redo().run()}
-              disabled={!editor.can().redo()}
-              ariaLabel="Tee uudelleen"
-            >
-              <Redo size={16} />
-            </EditorToolbarButton>
-          </HStack>
-        </Box>
+        <TipTapToolbar
+          editor={editor}
+          onAddLink={addLink}
+          onRemoveCompletedTasks={removeCompletedTasks}
+        />
       )}
 
       <Box
@@ -659,24 +306,7 @@ export default function TipTapEditor({
           wordBreak: 'break-word',
         }}
       >
-        <EditorContent
-          editor={editor}
-          className="tiptap-editor-content"
-          style={{
-            flex: 1,
-            display: 'flex',
-            flexDirection: 'column',
-            minHeight: 0,
-            height: '100%',
-            maxWidth: '100%',
-            width: '100%',
-            overflowY: 'auto',
-            overflowX: 'hidden',
-            wordWrap: 'break-word',
-            overflowWrap: 'break-word',
-            wordBreak: 'break-word',
-          }}
-        />
+        <EditorContent editor={editor} className="tiptap-editor-content" />
       </Box>
     </Box>
   );

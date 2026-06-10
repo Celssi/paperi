@@ -4,7 +4,6 @@ import {
   addDoc,
   updateDoc,
   deleteDoc,
-  getDoc,
   setDoc,
   query,
   where,
@@ -26,7 +25,7 @@ function firestoreDataToNote(id: string, data: DocumentData): Note {
   } as Note;
 }
 
-export const COLLECTIONS = {
+const COLLECTIONS = {
   NOTES: 'notes',
   USERS: 'users',
 } as const;
@@ -42,16 +41,6 @@ export const createUser = async (userData: Omit<User, 'id' | 'createdAt'>) => {
     { merge: true }
   );
   return userRef.id;
-};
-
-export const getUser = async (email: string): Promise<User | null> => {
-  const userRef = doc(db, COLLECTIONS.USERS, email);
-  const userSnap = await getDoc(userRef);
-
-  if (userSnap.exists()) {
-    return { id: userSnap.id, ...userSnap.data() } as User;
-  }
-  return null;
 };
 
 export const createNote = async (
@@ -80,16 +69,6 @@ export const updateNote = async (
 export const deleteNote = async (noteId: string) => {
   const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
   await deleteDoc(noteRef);
-};
-
-export const getNote = async (noteId: string): Promise<Note | null> => {
-  const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
-  const noteSnap = await getDoc(noteRef);
-
-  if (noteSnap.exists()) {
-    return firestoreDataToNote(noteSnap.id, noteSnap.data());
-  }
-  return null;
 };
 
 export const getUserNotes = (

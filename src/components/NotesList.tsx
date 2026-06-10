@@ -3,56 +3,79 @@
 import {
   Box,
   Button,
-  CardRoot,
-  CardBody,
-  CardHeader,
   Center,
   Container,
   Flex,
   Heading,
-  IconButton,
-  Input,
   SimpleGrid,
   Spinner,
   Text,
-  VStack,
   useDisclosure,
 } from '@chakra-ui/react';
-import { Plus, MoreHorizontal, Edit, Trash2, Search, X } from 'lucide-react';
-import { useEffect, useState, useCallback } from 'react';
+import { Plus } from 'lucide-react';
+import {
+  useEffect,
+  useState,
+  useCallback,
+  useMemo,
+  useLayoutEffect,
+  useReducer,
+  useRef,
+} from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
 import { extractPlainTextFromNoteHtml } from '@/lib/noteHtml';
 import { buildNotesMarkdownExport } from '@/lib/noteContent';
 import { NOTE_SECTIONS } from '@/lib/noteSections';
-import { formatDistanceToNow } from 'date-fns';
-import { fi } from 'date-fns/locale';
 import NoteEditor from './NoteEditor';
-import { NoteCategoryTag } from './NoteCategoryTag';
+import NoteCard from './NoteCard';
+import NotesSearchInput from './NotesSearchInput';
 import { toaster } from '@/components/ui/toaster';
-import {
-  MenuRoot,
-  MenuTrigger,
-  MenuContent,
-  MenuItem,
-} from '@/components/ui/menu';
 
 interface NotesListProps {
   category: NoteCategory | 'all';
   onRegisterMarkdownExport?: (fn: (() => void) | null) => void;
 }
 
+type NotesListState = {
+  notes: Note[];
+  isLoading: boolean;
+  searchQuery: string;
+};
+
+type NotesListAction =
+  | { type: 'SET_NOTES'; notes: Note[] }
+  | { type: 'SET_LOADING'; isLoading: boolean }
+  | { type: 'SET_SEARCH'; searchQuery: string };
+
+function notesListReducer(
+  state: NotesListState,
+  action: NotesListAction
+): NotesListState {
+  switch (action.type) {
+    case 'SET_NOTES':
+      return { ...state, notes: action.notes };
+    case 'SET_LOADING':
+      return { ...state, isLoading: action.isLoading };
+    case 'SET_SEARCH':
+      return { ...state, searchQuery: action.searchQuery };
+    default:
+      return state;
+  }
+}
+
 export default function NotesList({
   category,
   onRegisterMarkdownExport,
 }: NotesListProps) {
-  const [notes, setNotes] = useState<Note[]>([]);
-  const [filteredNotes, setFilteredNotes] = useState<Note[]>([]);
+  const [state, dispatch] = useReducer(notesListReducer, {
+    notes: [],
+    isLoading: true,
+    searchQuery: '',
+  });
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [preventCardClick, setPreventCardClick] = useState(false);
-  const [searchQuery, setSearchQuery] = useState('');
+  const preventCardClickRef = useRef(false);
   const { user } = useAuth();
   const { open: isOpen, onOpen, onClose } = useDisclosure();
 
@@ -71,18 +94,25 @@ export default function NotesList({
     []
   );
 
+  const filteredNotes = useMemo(
+    () => filterNotes(state.notes, state.searchQuery),
+    [state.notes, state.searchQuery, filterNotes]
+  );
+
   useEffect(() => {
     if (!user) return;
+
+    dispatch({ type: 'SET_LOADING', isLoading: true });
 
     const unsubscribe = getUserNotes(
       user.uid,
       category,
       notesData => {
-        setNotes(notesData);
-        setIsLoading(false);
+        dispatch({ type: 'SET_NOTES', notes: notesData });
+        dispatch({ type: 'SET_LOADING', isLoading: false });
       },
       () => {
-        setIsLoading(false);
+        dispatch({ type: 'SET_LOADING', isLoading: false });
         toaster.error({
           title: 'Virhe',
           description:
@@ -94,23 +124,19 @@ export default function NotesList({
     return unsubscribe;
   }, [user, category]);
 
-  useEffect(() => {
-    setFilteredNotes(filterNotes(notes, searchQuery));
-  }, [notes, searchQuery, filterNotes]);
-
   const handleCreateNote = () => {
     setSelectedNote(null);
     onOpen();
   };
 
   const handleEditNote = (note: Note) => {
-    if (preventCardClick) return;
+    if (preventCardClickRef.current) return;
     setSelectedNote(note);
     onOpen();
   };
 
   const handleDeleteNote = async (noteId: string) => {
-    setPreventCardClick(true);
+    preventCardClickRef.current = true;
     try {
       await deleteNote(noteId);
       toaster.success({
@@ -124,11 +150,13 @@ export default function NotesList({
         description: 'Muistiinpanon poistaminen epäonnistui.',
       });
     }
-    setTimeout(() => setPreventCardClick(false), 250);
+    setTimeout(() => {
+      preventCardClickRef.current = false;
+    }, 250);
   };
 
   const exportNotesToMarkdown = useCallback(() => {
-    if (notes.length === 0) {
+    if (state.notes.length === 0) {
       toaster.error({
         title: 'Virhe',
         description: 'Ei muistiinpanoja vietäväksi.',
@@ -136,7 +164,7 @@ export default function NotesList({
       return;
     }
 
-    const markdown = buildNotesMarkdownExport(notes);
+    const markdown = buildNotesMarkdownExport(state.notes);
 
     const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -151,16 +179,17 @@ export default function NotesList({
 
     toaster.success({
       title: 'Onnistui',
-      description: `${notes.length} muistiinpanoa viety markdownina.`,
+      description: `${state.notes.length} muistiinpanoa viety markdownina.`,
     });
-  }, [notes]);
+  }, [state.notes]);
 
-  useEffect(() => {
-    onRegisterMarkdownExport?.(exportNotesToMarkdown);
+  onRegisterMarkdownExport?.(exportNotesToMarkdown);
+
+  useLayoutEffect(() => {
     return () => onRegisterMarkdownExport?.(null);
-  }, [onRegisterMarkdownExport, exportNotesToMarkdown]);
+  }, [onRegisterMarkdownExport]);
 
-  if (isLoading) {
+  if (state.isLoading) {
     return (
       <Container maxW="6xl" py={8}>
         <Center minH="40vh">
@@ -194,68 +223,14 @@ export default function NotesList({
           </Button>
         </Flex>
 
-        <Box mb={6} position="relative">
-          <Box
-            position="absolute"
-            left={4}
-            top="50%"
-            transform="translateY(-50%)"
-            zIndex={2}
-            pointerEvents="none"
-            color="ink.500"
-          >
-            <Search size={20} strokeWidth={2} aria-hidden />
-          </Box>
-          <Input
-            placeholder="Hae muistiinpanojen otsikosta tai sisällöstä..."
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-            size="lg"
-            bg="white"
-            borderWidth="1px"
-            borderColor="paper.200"
-            borderRadius="xl"
-            pl={11}
-            pr={searchQuery ? 11 : 4}
-            color="gray.800"
-            _placeholder={{ color: 'gray.500' }}
-            boxShadow="sm"
-            _hover={{
-              borderColor: 'ink.200',
-              boxShadow: 'md',
-            }}
-            _focus={{
-              borderColor: 'ink.500',
-              boxShadow:
-                '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-            }}
-            _focusVisible={{
-              borderColor: 'ink.500',
-              boxShadow:
-                '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
-            }}
-          />
-          {searchQuery && (
-            <Box
-              position="absolute"
-              right={2}
-              top="50%"
-              transform="translateY(-50%)"
-              zIndex={2}
-            >
-              <IconButton
-                aria-label="Clear search"
-                size="sm"
-                variant="ghost"
-                onClick={() => setSearchQuery('')}
-              >
-                <X size={16} />
-              </IconButton>
-            </Box>
-          )}
-        </Box>
+        <NotesSearchInput
+          value={state.searchQuery}
+          onChange={searchQuery =>
+            dispatch({ type: 'SET_SEARCH', searchQuery })
+          }
+        />
 
-        {notes.length === 0 ? (
+        {state.notes.length === 0 ? (
           <Box textAlign="center" py={20}>
             <Text fontSize="lg" color="gray.500">
               Ei vielä muistiinpanoja
@@ -264,7 +239,7 @@ export default function NotesList({
         ) : filteredNotes.length === 0 ? (
           <Box textAlign="center" py={20}>
             <Text fontSize="lg" color="gray.500">
-              {`Ei hakutuloksia haulle "${searchQuery}"`}
+              {`Ei hakutuloksia haulle "${state.searchQuery}"`}
             </Text>
             <Text fontSize="sm" color="gray.400" mt={2}>
               Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki
@@ -274,98 +249,12 @@ export default function NotesList({
         ) : (
           <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
             {filteredNotes.map(note => (
-              <CardRoot
+              <NoteCard
                 key={note.id}
-                size="sm"
-                variant="outline"
-                cursor="pointer"
-                borderRadius="xl"
-                borderColor="paper.200"
-                shadow="sm"
-                onClick={() => handleEditNote(note)}
-                _hover={{
-                  shadow: 'md',
-                  borderColor: 'ink.200',
-                }}
-                transition="all 0.2s"
-              >
-                <CardHeader pb={2}>
-                  <Flex justify="space-between" align="start">
-                    <VStack align="start" gap={3} flex={1}>
-                      <NoteCategoryTag category={note.category} />
-                      <Text
-                        fontWeight="semibold"
-                        fontSize="md"
-                        lineClamp={2}
-                        css={{
-                          display: '-webkit-box',
-                          WebkitLineClamp: 2,
-                          WebkitBoxOrient: 'vertical',
-                          overflow: 'hidden',
-                        }}
-                      >
-                        {note.title || 'Nimetön'}
-                      </Text>
-                    </VStack>
-                    <MenuRoot closeOnSelect={true}>
-                      <MenuTrigger asChild>
-                        <IconButton
-                          variant="ghost"
-                          size="sm"
-                          aria-label="Note options"
-                          onClick={e => e.stopPropagation()}
-                        >
-                          <MoreHorizontal size={16} />
-                        </IconButton>
-                      </MenuTrigger>
-                      <MenuContent onClick={e => e.stopPropagation()}>
-                        <MenuItem
-                          value="edit"
-                          onClick={e => {
-                            e.stopPropagation();
-                            handleEditNote(note);
-                          }}
-                        >
-                          <Edit size={16} />
-                          Muokkaa
-                        </MenuItem>
-                        <MenuItem
-                          value="delete"
-                          color="red.500"
-                          onClick={e => {
-                            e.stopPropagation();
-                            handleDeleteNote(note.id);
-                          }}
-                        >
-                          <Trash2 size={16} />
-                          Poista
-                        </MenuItem>
-                      </MenuContent>
-                    </MenuRoot>
-                  </Flex>
-                </CardHeader>
-                <CardBody pt={0}>
-                  <Text fontSize="xs" color="gray.400">
-                    {note.lastOpened
-                      ? `Viimeksi avattu ${formatDistanceToNow(
-                          note.lastOpened.toDate(),
-                          {
-                            addSuffix: true,
-                            locale: fi,
-                          }
-                        )}`
-                      : note.updatedAt
-                        ? `Päivitetty ${formatDistanceToNow(
-                            note.updatedAt.toDate(),
-                            {
-                              addSuffix: true,
-                              locale: fi,
-                            }
-                          )}`
-                        : 'Juuri nyt'}
-                  </Text>
-                </CardBody>
-              </CardRoot>
+                note={note}
+                onEdit={handleEditNote}
+                onDelete={handleDeleteNote}
+              />
             ))}
           </SimpleGrid>
         )}
@@ -373,6 +262,7 @@ export default function NotesList({
 
       {isOpen && (
         <NoteEditor
+          key={selectedNote?.id ?? 'new'}
           note={selectedNote}
           isOpen={isOpen}
           onClose={onClose}
