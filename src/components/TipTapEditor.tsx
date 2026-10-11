@@ -207,17 +207,18 @@ export default function TipTapEditor({
   }, [editor]);
 
   const updateContentCollaboratively = useCallback(
-    (newContent: string) => {
-      if (!editor || isUpdatingRef.current) return;
+    (newContent: string): (() => void) | null => {
+      if (!editor || isUpdatingRef.current) return null;
 
       const currentContent = editor.getHTML();
 
       if (currentContent === newContent) {
         lastContentRef.current = newContent;
-        return;
+        return null;
       }
 
       let applied = false;
+      let restoreSelection: (() => void) | null = null;
 
       if (isCollaborativeMode && editor.isFocused) {
         isUpdatingRef.current = true;
@@ -225,7 +226,7 @@ export default function TipTapEditor({
 
         editor.commands.setContent(newContent, { emitUpdate: false });
 
-        setTimeout(() => {
+        restoreSelection = () => {
           try {
             const docSize = editor.state.doc.content.size;
             const safeFrom = Math.min(from, docSize);
@@ -237,7 +238,7 @@ export default function TipTapEditor({
             editor.commands.focus();
           }
           isUpdatingRef.current = false;
-        }, 0);
+        };
         applied = true;
       } else if (!editor.isFocused) {
         isUpdatingRef.current = true;
@@ -249,6 +250,8 @@ export default function TipTapEditor({
       if (applied) {
         lastContentRef.current = newContent;
       }
+
+      return restoreSelection;
     },
     [editor, isCollaborativeMode]
   );
@@ -260,9 +263,16 @@ export default function TipTapEditor({
   }, [editor, editable]);
 
   useLayoutEffect(() => {
-    if (editor && content !== lastContentRef.current) {
-      updateContentCollaboratively(content);
-    }
+    if (!editor || content === lastContentRef.current) return;
+
+    const restoreSelection = updateContentCollaboratively(content);
+    if (!restoreSelection) return;
+
+    const timeoutId = setTimeout(restoreSelection, 0);
+    return () => {
+      clearTimeout(timeoutId);
+      isUpdatingRef.current = false;
+    };
   }, [content, editor, updateContentCollaboratively]);
 
   if (!editor) {

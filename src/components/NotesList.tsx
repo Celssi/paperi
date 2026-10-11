@@ -31,7 +31,7 @@ import { NOTE_SECTIONS } from '@/lib/noteSections';
 import NoteEditor from './NoteEditor';
 import NoteCard from './NoteCard';
 import NotesSearchInput from './NotesSearchInput';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-instance';
 
 interface NotesListProps {
   category: NoteCategory | 'all';
@@ -183,11 +183,10 @@ export default function NotesList({
     });
   }, [state.notes]);
 
-  onRegisterMarkdownExport?.(exportNotesToMarkdown);
-
   useLayoutEffect(() => {
+    onRegisterMarkdownExport?.(exportNotesToMarkdown);
     return () => onRegisterMarkdownExport?.(null);
-  }, [onRegisterMarkdownExport]);
+  }, [exportNotesToMarkdown, onRegisterMarkdownExport]);
 
   if (state.isLoading) {
     return (

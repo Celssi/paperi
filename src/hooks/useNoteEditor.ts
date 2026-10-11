@@ -7,7 +7,7 @@ import {
   useEffect,
   useLayoutEffect,
 } from 'react';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-instance';
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import {

@@ -13,7 +13,7 @@ import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
 import { FcGoogle } from 'react-icons/fc';
 import { Alert } from '@/components/ui/alert';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-instance';
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);

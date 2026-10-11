@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paperi-20260610T160';
+const CACHE_NAME = 'paperi-20261011T154';
 const urlsToCache = [
   '/',
   '/manifest.json',
@@ -73,7 +73,7 @@ self.addEventListener('fetch', (event) => {
 
         const fetchRequest = event.request.clone();
         return fetch(fetchRequest).then((response) => {
-          if (!response || response.status !== 200 || response.type !== 'basic') {
+          if (response.status !== 200 || response.type !== 'basic') {
             return response;
           }
 

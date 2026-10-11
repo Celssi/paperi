@@ -18,7 +18,7 @@ import {
   TabsTrigger,
 } from '@chakra-ui/react';
 import { LogOut, Menu as MenuIcon, Download } from 'lucide-react';
-import { toaster } from '@/components/ui/toaster';
+import { toaster } from '@/components/ui/toaster-instance';
 import { useAuth } from '@/context/AuthContext';
 import { NoteCategory } from '@/types';
 import {
