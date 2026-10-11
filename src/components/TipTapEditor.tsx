@@ -69,6 +69,7 @@ export default function TipTapEditor({
         HTMLAttributes: {
           class: 'task-item',
         },
+        onReadOnlyChecked: () => true,
       }),
       ReadOnlyCheckboxPlugin,
       Link.configure({

@@ -1,6 +1,7 @@
 import { Extension } from '@tiptap/core';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
+import type { EditorView } from '@tiptap/pm/view';
 
 export const AutoLink = Extension.create({
   name: 'autoLink',
@@ -104,6 +105,60 @@ export const AutoLink = Extension.create({
   },
 });
 
+type TaskItemViewDesc = {
+  node: Node | null;
+  posBefore: number;
+};
+
+function taskItemFromCheckbox(view: EditorView, target: EventTarget | null) {
+  if (!(target instanceof HTMLInputElement) || target.type !== 'checkbox') {
+    return null;
+  }
+
+  const listItem = target.closest('li');
+  if (!listItem || !view.dom.contains(listItem)) return null;
+
+  const desc = (listItem as HTMLElement & { pmViewDesc?: TaskItemViewDesc })
+    .pmViewDesc;
+  if (desc?.node?.type.name === 'taskItem') {
+    return { pos: desc.posBefore, node: desc.node };
+  }
+
+  try {
+    const pos = view.posAtDOM(listItem, 0);
+    const $pos = view.state.doc.resolve(pos);
+    for (let depth = $pos.depth; depth > 0; depth -= 1) {
+      const node = $pos.node(depth);
+      if (node.type.name === 'taskItem') {
+        return { pos: $pos.before(depth), node };
+      }
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+}
+
+function syncReadOnlyCheckbox(view: EditorView, event: Event) {
+  if (view.editable) return false;
+
+  const taskItem = taskItemFromCheckbox(view, event.target);
+  if (!taskItem) return false;
+
+  const checkbox = event.target as HTMLInputElement;
+  if (taskItem.node.attrs.checked === checkbox.checked) return true;
+
+  view.dispatch(
+    view.state.tr.setNodeMarkup(taskItem.pos, undefined, {
+      ...taskItem.node.attrs,
+      checked: checkbox.checked,
+    })
+  );
+
+  return true;
+}
+
 export const ReadOnlyCheckboxPlugin = Extension.create({
   name: 'readOnlyCheckboxPlugin',
 
@@ -111,69 +166,34 @@ export const ReadOnlyCheckboxPlugin = Extension.create({
     return [
       new Plugin({
         key: new PluginKey('readOnlyCheckbox'),
-        props: {
-          handleDOMEvents: {
-            click: (view, event) => {
-              if (view.editable) return false;
+        view(editorView) {
+          // TipTap cancels the checkbox mousedown and then reverts the change
+          // while the editor is read-only. Capture both events first so the
+          // box can toggle and the document keeps that state.
+          const onMouseDown = (event: Event) => {
+            if (editorView.editable) return;
+            if (!taskItemFromCheckbox(editorView, event.target)) return;
+            event.stopPropagation();
+          };
 
-              const target = event.target as HTMLInputElement;
+          const onChange = (event: Event) => {
+            if (!syncReadOnlyCheckbox(editorView, event)) return;
+            event.stopPropagation();
+          };
 
-              if (target.type === 'checkbox') {
-                const taskItem = target.closest('li.task-item');
+          editorView.dom.addEventListener('mousedown', onMouseDown, true);
+          editorView.dom.addEventListener('change', onChange, true);
 
-                if (taskItem) {
-                  try {
-                    let taskItemPos: number | null = null;
-                    let taskItemNode: Node | null = null;
-
-                    const clickedTaskText = taskItem.textContent?.trim() || '';
-
-                    view.state.doc.descendants((node, pos) => {
-                      if (node.type.name === 'taskItem') {
-                        const nodeText = node.textContent?.trim() || '';
-
-                        if (nodeText === clickedTaskText) {
-                          taskItemPos = pos;
-                          taskItemNode = node;
-                          return false;
-                        }
-                      }
-                      return true;
-                    });
-
-                    if (taskItemNode && taskItemPos !== null) {
-                      const nodeAttrs = (
-                        taskItemNode as Node & { attrs: { checked?: boolean } }
-                      ).attrs;
-                      const newChecked = !nodeAttrs.checked;
-
-                      const tr = view.state.tr.setNodeMarkup(
-                        taskItemPos,
-                        undefined,
-                        {
-                          ...nodeAttrs,
-                          checked: newChecked,
-                        }
-                      );
-
-                      view.dispatch(tr);
-
-                      setTimeout(() => {
-                        const checkbox = target as HTMLInputElement;
-                        checkbox.checked = newChecked;
-                      }, 0);
-
-                      event.preventDefault();
-                      return true;
-                    }
-                  } catch {
-                    // Continue if error
-                  }
-                }
-              }
-              return false;
+          return {
+            destroy() {
+              editorView.dom.removeEventListener(
+                'mousedown',
+                onMouseDown,
+                true
+              );
+              editorView.dom.removeEventListener('change', onChange, true);
             },
-          },
+          };
         },
       }),
     ];
