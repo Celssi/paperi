@@ -21,16 +21,20 @@ service cloud.firestore {
     
     // Notes collection
     match /notes/{noteId} {
-      allow read, write: if isAuthenticated() && isAllowedUser() && (
-        // User can access their own notes
+      allow read: if isAuthenticated() && isAllowedUser() && (
         resource.data.createdBy == request.auth.uid ||
-        // User can access shared notes
         resource.data.category == 'shared'
       );
-      
-      // Allow creating notes
-      allow create: if isAuthenticated() && isAllowedUser() && 
+
+      allow create: if isAuthenticated() && isAllowedUser() &&
         request.resource.data.createdBy == request.auth.uid;
+
+      allow update: if isAuthenticated() && isAllowedUser() &&
+        request.resource.data.createdBy == resource.data.createdBy &&
+        (resource.data.createdBy == request.auth.uid || resource.data.category == 'shared');
+
+      allow delete: if isAuthenticated() && isAllowedUser() &&
+        (resource.data.createdBy == request.auth.uid || resource.data.category == 'shared');
     }
   }
 }

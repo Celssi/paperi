@@ -216,17 +216,19 @@ export function useNoteEditor(
         const currentCategory =
           forceCategory !== undefined ? forceCategory : state.category;
 
-        const noteData = {
+        const noteFields = {
           title: currentTitle.trim() || 'Nimetön',
           content: currentContent,
           category: currentCategory,
-          createdBy: user.uid,
         };
 
         if (state.currentNoteId) {
-          await updateNote(state.currentNoteId, noteData);
+          await updateNote(state.currentNoteId, noteFields);
         } else {
-          const newNoteId = await createNote(noteData);
+          const newNoteId = await createNote({
+            ...noteFields,
+            createdBy: user.uid,
+          });
           dispatch({ type: 'SET_CURRENT_NOTE_ID', id: newNoteId });
         }
 
