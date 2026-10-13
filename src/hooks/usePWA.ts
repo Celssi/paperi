@@ -40,47 +40,6 @@ export function usePWA() {
   );
 
   useEffect(() => {
-    let cancelled = false;
-    let registration: ServiceWorkerRegistration | null = null;
-    let installingWorker: ServiceWorker | null = null;
-
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker
-        .register('/sw.js')
-        .then(nextRegistration => {
-          if (cancelled) return;
-          registration = nextRegistration;
-          if (process.env.NODE_ENV === 'development') {
-            console.log('SW registered: ', nextRegistration);
-          }
-          nextRegistration.onupdatefound = () => {
-            const newWorker = nextRegistration.installing;
-            if (!newWorker) return;
-            installingWorker = newWorker;
-            newWorker.onstatechange = () => {
-              if (
-                newWorker.state === 'installed' &&
-                navigator.serviceWorker.controller
-              ) {
-                if (
-                  confirm(
-                    'Uusi versio on saatavilla! Haluatko päivittää sivun?'
-                  )
-                ) {
-                  newWorker.postMessage({ type: 'SKIP_WAITING' });
-                  window.location.reload();
-                }
-              }
-            };
-          };
-        })
-        .catch(registrationError => {
-          if (process.env.NODE_ENV === 'development') {
-            console.log('SW registration failed: ', registrationError);
-          }
-        });
-    }
-
     const handleBeforeInstallPrompt = (e: Event) => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
@@ -96,9 +55,6 @@ export function usePWA() {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      cancelled = true;
-      if (registration) registration.onupdatefound = null;
-      if (installingWorker) installingWorker.onstatechange = null;
       window.removeEventListener(
         'beforeinstallprompt',
         handleBeforeInstallPrompt
