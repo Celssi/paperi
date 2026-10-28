@@ -10,7 +10,7 @@ import ListItem from '@tiptap/extension-list-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 import { Box } from '@chakra-ui/react';
-import { useLayoutEffect, useRef, useCallback } from 'react';
+import { useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import { AutoLink, ReadOnlyCheckboxPlugin } from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
 
@@ -27,21 +27,27 @@ export default function TipTapEditor({
   onChange,
   placeholder = 'Aloita kirjoittamaan...',
   editable = true,
-  isCollaborativeMode = false,
 }: TipTapEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null);
   const lastContentRef = useRef(content);
   const isUpdatingRef = useRef(false);
   const onChangeRef = useRef(onChange);
+  const pendingContentRef = useRef(content);
+  // useEditor compares options by reference; live `content` must not be in
+  // options or every keystroke calls setOptions/setProps and breaks iOS caps.
+  const initialContentRef = useRef(content);
+  const updateContentRef = useRef<(newContent: string) => boolean>(() => false);
 
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
 
-  const editor = useEditor({
-    immediatelyRender: false,
-    autofocus: false,
-    extensions: [
+  useLayoutEffect(() => {
+    pendingContentRef.current = content;
+  }, [content]);
+
+  const extensions = useMemo(
+    () => [
       StarterKit.configure({
         bulletList: false,
         orderedList: false,
@@ -73,7 +79,8 @@ export default function TipTapEditor({
       }),
       ReadOnlyCheckboxPlugin,
       Link.configure({
-        openOnClick: !editable,
+        // Click handling is CSS pointer-events based on contenteditable.
+        openOnClick: false,
         HTMLAttributes: {
           class: 'editor-link',
         },
@@ -83,7 +90,32 @@ export default function TipTapEditor({
         placeholder,
       }),
     ],
-    content,
+    [placeholder]
+  );
+
+  const editorProps = useMemo(
+    () => ({
+      attributes: {
+        class:
+          'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-[200px] max-w-none',
+        style:
+          'height: 100%; flex: 1; display: flex; flex-direction: column; word-wrap: break-word; overflow-wrap: break-word;',
+        // Keep sentence caps; without a stable attr iOS often sticks on shift
+        // after ProseMirror selection/DOM updates.
+        autocapitalize: 'sentences',
+        autocorrect: 'on',
+        autocomplete: 'off',
+        spellcheck: 'true',
+      },
+    }),
+    []
+  );
+
+  const editor = useEditor({
+    immediatelyRender: false,
+    autofocus: false,
+    extensions,
+    content: initialContentRef.current,
     editable,
     onUpdate: ({ editor: ed, transaction }) => {
       const html = ed.getHTML();
@@ -95,14 +127,7 @@ export default function TipTapEditor({
         onChangeRef.current?.(html);
       }
     },
-    editorProps: {
-      attributes: {
-        class:
-          'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-[200px] max-w-none',
-        style:
-          'height: 100%; flex: 1; display: flex; flex-direction: column; word-wrap: break-word; overflow-wrap: break-word;',
-      },
-    },
+    editorProps,
   });
 
   const addLink = useCallback(() => {
@@ -208,54 +233,35 @@ export default function TipTapEditor({
   }, [editor]);
 
   const updateContentCollaboratively = useCallback(
-    (newContent: string): (() => void) | null => {
-      if (!editor || isUpdatingRef.current) return null;
+    (newContent: string) => {
+      if (!editor || isUpdatingRef.current) return false;
+      // Remounting selection while composing or focused makes iOS sticky-shift.
+      if (editor.view.composing) return false;
 
       const currentContent = editor.getHTML();
 
       if (currentContent === newContent) {
         lastContentRef.current = newContent;
-        return null;
+        return false;
       }
 
-      let applied = false;
-      let restoreSelection: (() => void) | null = null;
-
-      if (isCollaborativeMode && editor.isFocused) {
-        isUpdatingRef.current = true;
-        const { from, to } = editor.state.selection;
-
-        editor.commands.setContent(newContent, { emitUpdate: false });
-
-        restoreSelection = () => {
-          try {
-            const docSize = editor.state.doc.content.size;
-            const safeFrom = Math.min(from, docSize);
-            const safeTo = Math.min(to, docSize);
-
-            editor.commands.setTextSelection({ from: safeFrom, to: safeTo });
-          } catch (error) {
-            console.warn('Could not restore selection:', error);
-            editor.commands.focus();
-          }
-          isUpdatingRef.current = false;
-        };
-        applied = true;
-      } else if (!editor.isFocused) {
-        isUpdatingRef.current = true;
-        editor.commands.setContent(newContent, { emitUpdate: false });
-        isUpdatingRef.current = false;
-        applied = true;
+      // While the user is typing, skip remote setContent; apply on next blur/sync.
+      if (editor.isFocused) {
+        return false;
       }
 
-      if (applied) {
-        lastContentRef.current = newContent;
-      }
-
-      return restoreSelection;
+      isUpdatingRef.current = true;
+      editor.commands.setContent(newContent, { emitUpdate: false });
+      isUpdatingRef.current = false;
+      lastContentRef.current = newContent;
+      return true;
     },
-    [editor, isCollaborativeMode]
+    [editor]
   );
+
+  useLayoutEffect(() => {
+    updateContentRef.current = updateContentCollaboratively;
+  }, [updateContentCollaboratively]);
 
   useLayoutEffect(() => {
     if (editor && editor.isEditable !== editable) {
@@ -265,16 +271,25 @@ export default function TipTapEditor({
 
   useLayoutEffect(() => {
     if (!editor || content === lastContentRef.current) return;
-
-    const restoreSelection = updateContentCollaboratively(content);
-    if (!restoreSelection) return;
-
-    const timeoutId = setTimeout(restoreSelection, 0);
-    return () => {
-      clearTimeout(timeoutId);
-      isUpdatingRef.current = false;
-    };
+    updateContentCollaboratively(content);
   }, [content, editor, updateContentCollaboratively]);
+
+  // Apply deferred remote updates after the user leaves the editor.
+  useLayoutEffect(() => {
+    if (!editor) return;
+
+    const onBlur = () => {
+      const pending = pendingContentRef.current;
+      if (pending !== lastContentRef.current) {
+        updateContentRef.current(pending);
+      }
+    };
+
+    editor.on('blur', onBlur);
+    return () => {
+      editor.off('blur', onBlur);
+    };
+  }, [editor]);
 
   if (!editor) {
     return null;
