@@ -34,7 +34,8 @@ export default function TipTapEditor({
   const onChangeRef = useRef(onChange);
   const pendingContentRef = useRef(content);
   // useEditor compares options by reference; live `content` must not be in
-  // options or every keystroke calls setOptions/setProps and breaks iOS caps.
+  // options or every keystroke calls setOptions/setProps and sticky-shifts
+  // the mobile keyboard (seen on Android Gboard; same path can hit iOS).
   const initialContentRef = useRef(content);
   const updateContentRef = useRef<(newContent: string) => boolean>(() => false);
 
@@ -100,8 +101,8 @@ export default function TipTapEditor({
           'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-[200px] max-w-none',
         style:
           'height: 100%; flex: 1; display: flex; flex-direction: column; word-wrap: break-word; overflow-wrap: break-word;',
-        // Keep sentence caps; without a stable attr iOS often sticks on shift
-        // after ProseMirror selection/DOM updates.
+        // Keep sentence caps; without a stable attr Android Gboard often sticks
+        // on shift after ProseMirror selection/DOM updates.
         autocapitalize: 'sentences',
         autocorrect: 'on',
         autocomplete: 'off',
@@ -235,7 +236,7 @@ export default function TipTapEditor({
   const updateContentCollaboratively = useCallback(
     (newContent: string) => {
       if (!editor || isUpdatingRef.current) return false;
-      // Remounting selection while composing or focused makes iOS sticky-shift.
+      // Remounting selection while composing or focused sticky-shifts Gboard.
       if (editor.view.composing) return false;
 
       const currentContent = editor.getHTML();
