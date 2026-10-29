@@ -3,7 +3,6 @@
 import { useEditor, EditorContent } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import TaskList from '@tiptap/extension-task-list';
-import TaskItem from '@tiptap/extension-task-item';
 import BulletList from '@tiptap/extension-bullet-list';
 import OrderedList from '@tiptap/extension-ordered-list';
 import ListItem from '@tiptap/extension-list-item';
@@ -11,7 +10,11 @@ import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 import { Box } from '@chakra-ui/react';
 import { useLayoutEffect, useRef, useCallback, useMemo } from 'react';
-import { AutoLink, ReadOnlyCheckboxPlugin } from './tiptapExtensions';
+import {
+  AutoLink,
+  MobileSafeTaskItem,
+  ReadOnlyCheckboxPlugin,
+} from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
 
 interface TipTapEditorProps {
@@ -71,7 +74,7 @@ export default function TipTapEditor({
           class: 'task-list',
         },
       }),
-      TaskItem.configure({
+      MobileSafeTaskItem.configure({
         nested: true,
         HTMLAttributes: {
           class: 'task-item',
