@@ -14,6 +14,7 @@ import {
   AutoLink,
   MobileSafeTaskItem,
   ReadOnlyCheckboxPlugin,
+  READ_ONLY_TOGGLE_META,
 } from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
 
@@ -125,9 +126,14 @@ export default function TipTapEditor({
       const html = ed.getHTML();
       lastContentRef.current = html;
 
+      // Only real document edits may reach autosave. setEditable() and
+      // schema/plugin normalisation fire updates without user intent, and
+      // saving those bumped updatedAt just by opening a note.
+      if (!transaction.docChanged) return;
+
       if (ed.isEditable) {
         onChangeRef.current?.(html);
-      } else if (!ed.isEditable && transaction.steps.length > 0) {
+      } else if (transaction.getMeta(READ_ONLY_TOGGLE_META)) {
         onChangeRef.current?.(html);
       }
     },

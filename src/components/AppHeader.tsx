@@ -143,11 +143,11 @@ export default function AppHeader({
                   </Button>
                 )}
 
-                <MenuRoot>
+                <MenuRoot positioning={{ placement: 'bottom-end', gutter: 8 }}>
                   <MenuTrigger asChild>
                     <IconButton
                       variant="ghost"
-                      aria-label="User menu"
+                      aria-label="Käyttäjävalikko"
                       size={{ base: 'md', md: 'sm' }}
                       minH={{ base: '40px', md: 'auto' }}
                       minW={{ base: '40px', md: 'auto' }}
@@ -159,7 +159,7 @@ export default function AppHeader({
                       />
                     </IconButton>
                   </MenuTrigger>
-                  <MenuContent>
+                  <MenuContent zIndex="popover" minW="14rem">
                     <MenuItem value="user-info" fontSize="sm">
                       {user?.displayName || user?.email}
                     </MenuItem>

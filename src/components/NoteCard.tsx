@@ -100,19 +100,23 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
       </CardHeader>
       <CardBody pt={0}>
         <Text fontSize="xs" color="gray.400">
-          {note.lastOpened
-            ? `Viimeksi avattu ${formatDistanceToNow(note.lastOpened.toDate(), {
-                addSuffix: true,
-                locale: fi,
-              })}`
-            : note.updatedAt
-              ? `Päivitetty ${formatDistanceToNow(note.updatedAt.toDate(), {
-                  addSuffix: true,
-                  locale: fi,
-                })}`
-              : 'Juuri nyt'}
+          {noteTimestampLabel(note)}
         </Text>
       </CardBody>
     </CardRoot>
   );
+}
+
+const relative = (date: Date) =>
+  formatDistanceToNow(date, { addSuffix: true, locale: fi });
+
+/** "Päivitetty" always reflects content edits; opening only adds "avattu". */
+function noteTimestampLabel(note: Note): string {
+  if (!note.updatedAt) return 'Juuri nyt';
+  const updated = note.updatedAt.toDate();
+  const opened = note.lastOpened?.toDate();
+  const label = `Päivitetty ${relative(updated)}`;
+  return opened && opened.getTime() > updated.getTime() + 60_000
+    ? `${label} · avattu ${relative(opened)}`
+    : label;
 }

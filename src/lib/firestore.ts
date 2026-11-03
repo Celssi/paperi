@@ -25,6 +25,16 @@ function firestoreDataToNote(id: string, data: DocumentData): Note {
   } as Note;
 }
 
+/**
+ * Pending serverTimestamp() writes read as null locally by default, which made
+ * cards flip between labels (and fall back to "now") until the server answered.
+ */
+const SNAPSHOT_OPTIONS = { serverTimestamps: 'estimate' } as const;
+
+/** Lists sort by real content edits only; opening a note never reorders. */
+const byUpdatedAtDesc = (a: Note, b: Note) =>
+  b.updatedAt.toMillis() - a.updatedAt.toMillis();
+
 const COLLECTIONS = {
   NOTES: 'notes',
   USERS: 'users',
@@ -87,11 +97,7 @@ export const getUserNotes = (
     let sharedNotes: Note[] = [];
 
     const mergeAndCallback = () => {
-      const allNotes = [...privateNotes, ...sharedNotes].sort((a, b) => {
-        const aTime = a.lastOpened?.toMillis() || a.updatedAt.toMillis();
-        const bTime = b.lastOpened?.toMillis() || b.updatedAt.toMillis();
-        return bTime - aTime;
-      });
+      const allNotes = [...privateNotes, ...sharedNotes].sort(byUpdatedAtDesc);
       callback(allNotes);
     };
 
@@ -107,7 +113,9 @@ export const getUserNotes = (
       snapshot => {
         privateNotes = [];
         snapshot.forEach(d => {
-          privateNotes.push(firestoreDataToNote(d.id, d.data()));
+          privateNotes.push(
+            firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
+          );
         });
         mergeAndCallback();
       },
@@ -125,7 +133,7 @@ export const getUserNotes = (
       snapshot => {
         sharedNotes = [];
         snapshot.forEach(d => {
-          sharedNotes.push(firestoreDataToNote(d.id, d.data()));
+          sharedNotes.push(firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
         });
         mergeAndCallback();
       },
@@ -160,14 +168,10 @@ export const getUserNotes = (
       snapshot => {
         const notes: Note[] = [];
         snapshot.forEach(d => {
-          notes.push(firestoreDataToNote(d.id, d.data()));
+          notes.push(firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
         });
 
-        notes.sort((a, b) => {
-          const aTime = a.lastOpened?.toMillis() || a.updatedAt.toMillis();
-          const bTime = b.lastOpened?.toMillis() || b.updatedAt.toMillis();
-          return bTime - aTime;
-        });
+        notes.sort(byUpdatedAtDesc);
 
         callback(notes);
       },
@@ -186,7 +190,7 @@ export const subscribeToNote = (
     noteRef,
     snap => {
       if (snap.exists()) {
-        callback(firestoreDataToNote(snap.id, snap.data()));
+        callback(firestoreDataToNote(snap.id, snap.data(SNAPSHOT_OPTIONS)));
       } else {
         callback(null);
       }

@@ -59,19 +59,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      if (firebaseUser && isAllowedUser(firebaseUser.email)) {
-        try {
-          await createUser({
-            email: firebaseUser.email!,
-            displayName: firebaseUser.displayName || '',
-            photoURL: firebaseUser.photoURL,
-          });
-        } catch (error) {
-          console.error('Error creating/updating user:', error);
-        }
-      }
+      // Show the app (and start the notes query) right away; the profile
+      // upsert runs in parallel instead of blocking the first paint.
       setUser(firebaseUser);
       setLoading(false);
+
+      if (firebaseUser && isAllowedUser(firebaseUser.email)) {
+        createUser({
+          email: firebaseUser.email!,
+          displayName: firebaseUser.displayName || '',
+          photoURL: firebaseUser.photoURL,
+        }).catch(error => {
+          console.error('Error creating/updating user:', error);
+        });
+      }
     });
 
     return unsubscribe;

@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useRef, useCallback } from 'react';
-import { Box, Spinner, Center } from '@chakra-ui/react';
+import { Box, Container, Skeleton } from '@chakra-ui/react';
+import NotesListSkeleton from '@/components/NotesListSkeleton';
 import { useAuth } from '@/context/AuthContext';
 import { NoteCategory } from '@/types';
 import { usePWA } from '@/hooks/usePWA';
@@ -21,9 +22,13 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <Center h="100vh">
-        <Spinner size="xl" color="ink.500" />
-      </Center>
+      <Box minH="100vh" bg="paper.50">
+        <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
+          <Skeleton height="10" width="40%" mb={8} />
+          <Skeleton height="12" borderRadius="xl" mb={6} />
+          <NotesListSkeleton />
+        </Container>
+      </Box>
     );
   }
 

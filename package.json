@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "update-cache": "node scripts/update-cache-version.js paperi",
-    "doctor": "react-doctor ."
+    "doctor": "react-doctor .",
+    "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {
     "@chakra-ui/react": "^3.37.0",

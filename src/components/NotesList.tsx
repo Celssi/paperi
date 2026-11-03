@@ -1,14 +1,14 @@
 'use client';
 
+import { matchesFinnishQuery } from '@/lib/finnishSearch';
+import NotesListSkeleton from './NotesListSkeleton';
 import {
   Box,
   Button,
-  Center,
   Container,
   Flex,
   Heading,
   SimpleGrid,
-  Spinner,
   Text,
   useDisclosure,
 } from '@chakra-ui/react';
@@ -83,13 +83,12 @@ export default function NotesList({
     (notesToFilter: Note[], query: string): Note[] => {
       if (!query.trim()) return notesToFilter;
 
-      const searchTerm = query.toLowerCase().trim();
-      return notesToFilter.filter(note => {
-        const titleMatch = note.title.toLowerCase().includes(searchTerm);
-        const contentText = extractPlainTextFromNoteHtml(note.content);
-        const contentMatch = contentText.toLowerCase().includes(searchTerm);
-        return titleMatch || contentMatch;
-      });
+      return notesToFilter.filter(note =>
+        matchesFinnishQuery(
+          `${note.title} ${extractPlainTextFromNoteHtml(note.content)}`,
+          query
+        )
+      );
     },
     []
   );
@@ -188,16 +187,6 @@ export default function NotesList({
     return () => onRegisterMarkdownExport?.(null);
   }, [exportNotesToMarkdown, onRegisterMarkdownExport]);
 
-  if (state.isLoading) {
-    return (
-      <Container maxW="6xl" py={8}>
-        <Center minH="40vh">
-          <Spinner size="lg" color="ink.500" />
-        </Center>
-      </Container>
-    );
-  }
-
   return (
     <>
       <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
@@ -229,7 +218,9 @@ export default function NotesList({
           }
         />
 
-        {state.notes.length === 0 ? (
+        {state.isLoading ? (
+          <NotesListSkeleton />
+        ) : state.notes.length === 0 ? (
           <Box textAlign="center" py={20}>
             <Text fontSize="lg" color="gray.500">
               Ei vielä muistiinpanoja

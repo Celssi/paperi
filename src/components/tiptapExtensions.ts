@@ -4,6 +4,9 @@ import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
 
+/** Transaction meta set only when the user toggles a task box in view mode. */
+export const READ_ONLY_TOGGLE_META = 'paperiReadOnlyToggle';
+
 const TASK_CHECKBOX_LABEL = 'Tehtävän valintaruutu';
 const VISUALLY_HIDDEN_STYLE =
   'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
@@ -258,10 +261,12 @@ function syncReadOnlyCheckbox(view: EditorView, event: Event) {
   if (taskItem.node.attrs.checked === checkbox.checked) return true;
 
   view.dispatch(
-    view.state.tr.setNodeMarkup(taskItem.pos, undefined, {
-      ...taskItem.node.attrs,
-      checked: checkbox.checked,
-    })
+    view.state.tr
+      .setNodeMarkup(taskItem.pos, undefined, {
+        ...taskItem.node.attrs,
+        checked: checkbox.checked,
+      })
+      .setMeta(READ_ONLY_TOGGLE_META, true)
   );
 
   return true;
