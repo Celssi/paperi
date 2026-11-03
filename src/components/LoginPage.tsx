@@ -8,6 +8,7 @@ import {
   Text,
   VStack,
 } from '@chakra-ui/react';
+import Image from 'next/image';
 import { useState } from 'react';
 import { LazyMotion, domAnimation, m, useReducedMotion } from 'framer-motion';
 import { useAuth } from '@/context/AuthContext';
@@ -51,7 +52,7 @@ export default function LoginPage() {
       minH="100vh"
       bg="linear-gradient(165deg, #faf9f6 0%, #f3f1eb 45%, #eef1e8 100%)"
     >
-      <Container maxW="md" py={20}>
+      <Container maxW="md" py={{ base: 12, md: 20 }} px={{ base: 3, md: 6 }}>
         <LazyMotion features={domAnimation} strict>
           <m.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -64,6 +65,15 @@ export default function LoginPage() {
           >
             <VStack gap={8} align="center">
               <Box textAlign="center">
+                <Box asChild mx="auto" mb={5} borderRadius="22%" boxShadow="sm">
+                  <Image
+                    priority
+                    src="/icons/icon-192x192.png"
+                    width={96}
+                    height={96}
+                    alt="Paperi-siili"
+                  />
+                </Box>
                 <Heading
                   size="2xl"
                   mb={4}
@@ -73,7 +83,7 @@ export default function LoginPage() {
                   Paperi
                 </Heading>
                 <Text fontSize="lg" color="ink.600">
-                  Dropbox Paperista inspiroitunut yhteistyömuistiinpano-sovellus
+                  Yhteiset muistiinpanot, listat ja tehtävät
                 </Text>
               </Box>
 

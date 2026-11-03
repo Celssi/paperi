@@ -23,10 +23,11 @@ export default function NotesSearchInput({
         pointerEvents="none"
         color="ink.500"
       >
-        <Search size={20} strokeWidth={2} aria-hidden />
+        <Search size={18} strokeWidth={2} aria-hidden />
       </Box>
       <Input
-        placeholder="Hae muistiinpanojen otsikosta tai sisällöstä..."
+        aria-label="Hae muistiinpanoja"
+        placeholder="Hae otsikosta tai sisällöstä…"
         value={value}
         onChange={e => onChange(e.target.value)}
         size="lg"
@@ -63,7 +64,7 @@ export default function NotesSearchInput({
           zIndex={2}
         >
           <IconButton
-            aria-label="Clear search"
+            aria-label="Tyhjennä haku"
             size="sm"
             variant="ghost"
             onClick={() => onChange('')}

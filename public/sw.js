@@ -1,10 +1,11 @@
 const CACHE_NAME = 'paperi-20261029T090';
 const urlsToCache = [
-  '/',
+  '/offline.html',
   '/manifest.json',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
+const OFFLINE_URL = '/offline.html';
 
 self.addEventListener('install', (event) => {
   console.log('Service Worker installing...');
@@ -39,7 +40,16 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (!event.request.url.startsWith(self.location.origin)) {
+  // Skip cross-origin and non-GET requests
+  if (
+    event.request.method !== 'GET' ||
+    !event.request.url.startsWith(self.location.origin)
+  ) {
+    return;
+  }
+
+  // Never cache API responses
+  if (new URL(event.request.url).pathname.startsWith('/api/')) {
     return;
   }
 
@@ -57,7 +67,9 @@ self.addEventListener('fetch', (event) => {
           return response;
         })
         .catch(() => {
-          return caches.match(event.request);
+          return caches
+            .match(event.request)
+            .then(cached => cached || caches.match(OFFLINE_URL));
         })
     );
     return;

@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Geist, Geist_Mono } from 'next/font/google';
 import './globals.css';
 import { Provider } from '@/components/ui/provider';
@@ -18,31 +18,40 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: 'Paperi - Yhteistyömuistiinpanot',
-  description: 'Dropbox Paperista inspiroitunut yhteistyömuistiinpano-sovellus',
+  title: 'Paperi – muistiinpanot',
+  description: 'Yhteiset muistiinpanot, listat ja tehtävät.',
+  applicationName: 'Paperi',
   manifest: '/manifest.json',
   icons: {
     icon: [
-      { url: '/icons/icon-48x48.png', sizes: '48x48', type: 'image/png' },
-      { url: '/icons/icon-96x96.png', sizes: '96x96', type: 'image/png' },
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/icons/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+      { url: '/icons/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
       { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
     ],
     apple: [
-      { url: '/icons/icon-152x152.png', sizes: '152x152', type: 'image/png' },
-      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
     ],
-    shortcut: '/icons/icon-192x192.png',
   },
+  appleWebApp: {
+    capable: true,
+    title: 'Paperi',
+    statusBarStyle: 'default',
+  },
+  formatDetection: { telephone: false },
 };
 
-export const viewport = {
+export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
   userScalable: true,
   viewportFit: 'cover',
   interactiveWidget: 'resizes-content',
-  themeColor: '#5a6d82',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#5a6d82' },
+    { media: '(prefers-color-scheme: dark)', color: '#2a313a' },
+  ],
 };
 
 export default function RootLayout({

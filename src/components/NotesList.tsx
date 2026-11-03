@@ -200,7 +200,7 @@ export default function NotesList({
 
   return (
     <>
-      <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 4, md: 6 }}>
+      <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
         <Flex
           justify="space-between"
           align={{ base: 'start', md: 'center' }}
