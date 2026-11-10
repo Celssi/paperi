@@ -59,13 +59,15 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         <Flex justify="space-between" align="start">
           <VStack align="start" gap={3} flex={1}>
             <NoteCategoryTag category={note.category} />
-            {/* Real button so the card opens with Tab + Enter/Space; the click
-                bubbles to the card's onClick. */}
+            {/* Real button so the card opens with Tab + Enter/Space. Its
+                ::after overlay stretches the hit area over the whole card
+                (well over 44px); the options button sits above it. */}
             <chakra.button
               type="button"
               className="note-card-open"
               textAlign="left"
               w="full"
+              minH="44px"
               p={0}
               bg="transparent"
               color="inherit"
@@ -74,14 +76,25 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
               fontWeight="semibold"
               fontSize="md"
               lineHeight="short"
-              css={{
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
+              display="flex"
+              alignItems="center"
+              _after={{
+                content: '""',
+                position: 'absolute',
+                inset: 0,
+                borderRadius: 'inherit',
               }}
             >
-              {title}
+              <chakra.span
+                css={{
+                  display: '-webkit-box',
+                  WebkitLineClamp: 2,
+                  WebkitBoxOrient: 'vertical',
+                  overflow: 'hidden',
+                }}
+              >
+                {title}
+              </chakra.span>
             </chakra.button>
           </VStack>
           <MenuRoot closeOnSelect={true}>
@@ -93,6 +106,8 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                 minH="44px"
                 mt={-2}
                 me={-2}
+                position="relative"
+                zIndex={1}
                 color="ink.600"
                 aria-label={`Muistiinpanon ${title} valinnat`}
                 onClick={e => e.stopPropagation()}
