@@ -40,7 +40,12 @@ export function usePWA() {
   );
 
   useEffect(() => {
+    // Defer Chrome's mini-infobar so the in-app "Asenna sovellus" button can
+    // show the prompt on a user gesture (installPWA calls prompt()). Chrome
+    // logs an informational "Banner not shown" line when we defer; that is
+    // expected. Once installed we stop intercepting.
     const handleBeforeInstallPrompt = (e: Event) => {
+      if (getIsInstalledSnapshot()) return;
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       setIsInstallable(true);
