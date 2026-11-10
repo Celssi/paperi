@@ -17,6 +17,7 @@ import {
   READ_ONLY_TOGGLE_META,
 } from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
+import { addEditorLink, removeCompletedTasks } from './tiptapCommands';
 
 interface TipTapEditorProps {
   content?: string;
@@ -142,104 +143,15 @@ export default function TipTapEditor({
 
   const addLink = useCallback(() => {
     if (!editor) return;
-
-    if (editor.isActive('link')) {
-      editor.chain().focus().extendMarkRange('link').unsetLink().run();
-      return;
-    }
-
-    const { from, to } = editor.state.selection;
-    const selectedText = editor.state.doc.textBetween(from, to);
-
-    if (!selectedText) {
-      const url = window.prompt('Syötä URL-osoite:');
-      if (url) {
-        editor.chain().focus().setLink({ href: url }).run();
-      }
-      return;
-    }
-
-    const urlPattern = /^(https?:\/\/[^\s]+|www\.[^\s]+)$/i;
-
-    if (urlPattern.test(selectedText.trim())) {
-      let url = selectedText.trim();
-      if (url.startsWith('www.')) {
-        url = 'https://' + url;
-      }
-      editor.chain().focus().setLink({ href: url }).run();
-    } else {
-      const url = window.prompt(
-        'Syötä URL-osoite tekstille "' + selectedText + '":'
-      );
-      if (url) {
-        let finalUrl = url;
-        if (finalUrl.startsWith('www.')) {
-          finalUrl = 'https://' + finalUrl;
-        }
-        editor.chain().focus().setLink({ href: finalUrl }).run();
-      }
-    }
+    addEditorLink(editor);
   }, [editor]);
 
-  const removeCompletedTasks = useCallback(() => {
+  const clearCompletedTasks = useCallback(() => {
     if (!editor) return;
-
-    const { tr, doc } = editor.state;
-    const positionsToDelete: Array<{ from: number; to: number }> = [];
-
-    doc.descendants((node, pos) => {
-      if (node.type.name === 'taskItem') {
-        const attrs = node.attrs as { checked?: boolean };
-        if (attrs.checked === true) {
-          positionsToDelete.push({ from: pos, to: pos + node.nodeSize });
-        }
-      }
+    removeCompletedTasks(editor, html => {
+      lastContentRef.current = html;
+      onChangeRef.current?.(html);
     });
-
-    if (positionsToDelete.length === 0) return;
-
-    positionsToDelete.sort((a, b) => b.from - a.from);
-
-    let newTr = tr;
-    for (const { from, to } of positionsToDelete) {
-      newTr = newTr.delete(from, to);
-    }
-
-    if (newTr.steps.length > 0) {
-      editor.view.dispatch(newTr);
-
-      requestAnimationFrame(() => {
-        const updatedDoc = editor.state.doc;
-        const emptyTaskLists: Array<{ from: number; to: number }> = [];
-
-        updatedDoc.descendants((node, pos) => {
-          if (node.type.name === 'taskList') {
-            const hasTaskItems = node.content.content.some(
-              child => child.type.name === 'taskItem'
-            );
-            if (!hasTaskItems) {
-              emptyTaskLists.push({ from: pos, to: pos + node.nodeSize });
-            }
-          }
-        });
-
-        if (emptyTaskLists.length > 0) {
-          emptyTaskLists.sort((a, b) => b.from - a.from);
-          let finalTr = editor.state.tr;
-          for (const { from, to } of emptyTaskLists) {
-            finalTr = finalTr.delete(from, to);
-          }
-
-          if (finalTr.steps.length > 0) {
-            editor.view.dispatch(finalTr);
-          }
-        }
-
-        const html = editor.getHTML();
-        lastContentRef.current = html;
-        onChangeRef.current?.(html);
-      });
-    }
   }, [editor]);
 
   const updateContentCollaboratively = useCallback(
@@ -322,7 +234,7 @@ export default function TipTapEditor({
         <TipTapToolbar
           editor={editor}
           onAddLink={addLink}
-          onRemoveCompletedTasks={removeCompletedTasks}
+          onRemoveCompletedTasks={clearCompletedTasks}
         />
       )}
 
