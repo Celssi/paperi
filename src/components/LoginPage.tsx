@@ -52,7 +52,12 @@ export default function LoginPage() {
       minH="100vh"
       bg="linear-gradient(165deg, #faf9f6 0%, #f3f1eb 45%, #eef1e8 100%)"
     >
-      <Container maxW="md" py={{ base: 12, md: 20 }} px={{ base: 3, md: 6 }}>
+      <Container
+        as="main"
+        maxW="md"
+        py={{ base: 12, md: 20 }}
+        px={{ base: 3, md: 6 }}
+      >
         <LazyMotion features={domAnimation} strict>
           <m.div
             initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
@@ -75,6 +80,7 @@ export default function LoginPage() {
                   />
                 </Box>
                 <Heading
+                  as="h1"
                   size="2xl"
                   mb={4}
                   color="ink.700"
@@ -116,13 +122,7 @@ export default function LoginPage() {
                   Kirjaudu Google-tilillä
                 </Button>
 
-                <Text
-                  fontSize="sm"
-                  color="ink.500"
-                  textAlign="center"
-                  mt={4}
-                  opacity={0.85}
-                >
+                <Text fontSize="sm" color="ink.600" textAlign="center" mt={4}>
                   Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.
                 </Text>
               </Box>

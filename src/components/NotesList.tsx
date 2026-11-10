@@ -189,7 +189,13 @@ export default function NotesList({
 
   return (
     <>
-      <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
+      <Container
+        as="main"
+        id="paaosio"
+        maxW="6xl"
+        py={{ base: 4, md: 8 }}
+        px={{ base: 3, md: 6 }}
+      >
         <Flex
           justify="space-between"
           align={{ base: 'start', md: 'center' }}
@@ -197,17 +203,18 @@ export default function NotesList({
           direction={{ base: 'column', md: 'row' }}
           gap={{ base: 4, md: 0 }}
         >
-          <Heading size={{ base: 'md', md: 'lg' }}>
+          <Heading as="h1" size={{ base: 'lg', md: 'xl' }} color="ink.800">
             {NOTE_SECTIONS[category].pageTitle}
           </Heading>
           <Button
             colorPalette="ink"
             onClick={handleCreateNote}
-            size={{ base: 'md', md: 'md' }}
+            size={{ base: 'lg', md: 'md' }}
+            minH="44px"
             w={{ base: 'full', md: 'auto' }}
           >
-            <Plus size={20} />
-            Uusi Muistiinpano
+            <Plus size={20} aria-hidden />
+            Uusi muistiinpano
           </Button>
         </Flex>
 
@@ -222,16 +229,20 @@ export default function NotesList({
           <NotesListSkeleton />
         ) : state.notes.length === 0 ? (
           <Box textAlign="center" py={20}>
-            <Text fontSize="lg" color="gray.500">
+            <Text fontSize="lg" color={{ base: 'ink.700', _dark: 'gray.300' }}>
               Ei vielä muistiinpanoja
             </Text>
           </Box>
         ) : filteredNotes.length === 0 ? (
-          <Box textAlign="center" py={20}>
-            <Text fontSize="lg" color="gray.500">
+          <Box textAlign="center" py={20} role="status">
+            <Text fontSize="lg" color={{ base: 'ink.700', _dark: 'gray.300' }}>
               {`Ei hakutuloksia haulle "${state.searchQuery}"`}
             </Text>
-            <Text fontSize="sm" color="gray.400" mt={2}>
+            <Text
+              fontSize="sm"
+              color={{ base: 'ink.600', _dark: 'gray.400' }}
+              mt={2}
+            >
               Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki
               muistiinpanot
             </Text>

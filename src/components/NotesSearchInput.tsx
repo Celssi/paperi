@@ -38,7 +38,7 @@ export default function NotesSearchInput({
         pl={11}
         pr={value ? 11 : 4}
         color="gray.800"
-        _placeholder={{ color: 'gray.500' }}
+        _placeholder={{ color: 'ink.500' }}
         boxShadow="sm"
         _hover={{
           borderColor: 'ink.200',
@@ -58,7 +58,7 @@ export default function NotesSearchInput({
       {value && (
         <Box
           position="absolute"
-          right={2}
+          right={0}
           top="50%"
           transform="translateY(-50%)"
           zIndex={2}
@@ -66,10 +66,13 @@ export default function NotesSearchInput({
           <IconButton
             aria-label="Tyhjennä haku"
             size="sm"
+            minW="44px"
+            minH="44px"
+            color="ink.600"
             variant="ghost"
             onClick={() => onChange('')}
           >
-            <X size={16} />
+            <X size={18} aria-hidden />
           </IconButton>
         </Box>
       )}

@@ -33,6 +33,7 @@ import {
   DrawerHeader,
   DrawerBody,
   DrawerCloseTrigger,
+  DrawerTitle,
 } from '@/components/ui/drawer';
 import {
   MenuRoot,
@@ -41,6 +42,8 @@ import {
   MenuItem,
 } from '@/components/ui/menu';
 import { Avatar } from '@/components/ui/avatar';
+
+const MOBILE_MENU_ID = 'paperi-mobiilivalikko';
 
 interface AppHeaderProps {
   activeTab: NoteCategory | 'all';
@@ -101,12 +104,13 @@ export default function AppHeader({
             <HStack gap={3}>
               <Image
                 src="/icons/icon-96x96.png"
-                alt="Paperi App Icon"
+                alt=""
                 width="32px"
                 height="32px"
                 borderRadius="full"
               />
-              <Heading size={{ base: 'md', md: 'lg' }} color="ink.600">
+              {/* Brand, not the page heading: the list title is the h1. */}
+              <Heading as="p" size={{ base: 'md', md: 'lg' }} color="ink.600">
                 Paperi
               </Heading>
             </HStack>
@@ -134,12 +138,12 @@ export default function AppHeader({
                 {isInstallable && (
                   <Button
                     onClick={onInstall}
-                    size="sm"
+                    size="md"
                     colorPalette="ink"
                     variant="outline"
                   >
                     <Download size={16} />
-                    Asenna Sovellus
+                    Asenna sovellus
                   </Button>
                 )}
 
@@ -148,9 +152,10 @@ export default function AppHeader({
                     <IconButton
                       variant="ghost"
                       aria-label="Käyttäjävalikko"
-                      size={{ base: 'md', md: 'sm' }}
-                      minH={{ base: '40px', md: 'auto' }}
-                      minW={{ base: '40px', md: 'auto' }}
+                      size="md"
+                      minH="44px"
+                      minW="44px"
+                      borderRadius="full"
                     >
                       <Avatar
                         size={{ base: 'md', md: 'sm' }}
@@ -179,7 +184,7 @@ export default function AppHeader({
                       fontSize="sm"
                     >
                       <LogOut size={16} />
-                      Kirjaudu Ulos
+                      Kirjaudu ulos
                     </MenuItem>
                   </MenuContent>
                 </MenuRoot>
@@ -190,12 +195,16 @@ export default function AppHeader({
               <IconButton
                 onClick={onOpen}
                 variant="ghost"
-                aria-label="Open menu"
-                size={{ base: 'md', md: 'sm' }}
-                minH={{ base: '40px', md: 'auto' }}
-                minW={{ base: '40px', md: 'auto' }}
+                aria-label="Avaa valikko"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                aria-controls={MOBILE_MENU_ID}
+                size="md"
+                minH="44px"
+                minW="44px"
+                me={-1}
               >
-                <MenuIcon size={iconSize} />
+                <MenuIcon size={iconSize} aria-hidden />
               </IconButton>
             )}
           </Flex>
@@ -206,14 +215,15 @@ export default function AppHeader({
         open={isOpen}
         placement="end"
         onOpenChange={e => !e.open && onClose()}
+        ids={{ content: MOBILE_MENU_ID }}
       >
         <DrawerContent>
-          <DrawerCloseTrigger />
+          <DrawerCloseTrigger aria-label="Sulje valikko" />
           <DrawerHeader borderBottomWidth="1px">
             <VStack align="start" gap={2}>
-              <Text fontSize="lg" fontWeight="bold">
+              <DrawerTitle fontSize="lg" fontWeight="bold">
                 Valikko
-              </Text>
+              </DrawerTitle>
               <HStack gap={3}>
                 <Avatar
                   size="sm"
@@ -224,7 +234,7 @@ export default function AppHeader({
                   <Text fontSize="sm" fontWeight="medium">
                     {user?.displayName || 'Käyttäjä'}
                   </Text>
-                  <Text fontSize="xs" color="gray.500">
+                  <Text fontSize="xs" color="ink.600">
                     {user?.email}
                   </Text>
                 </VStack>
@@ -237,7 +247,7 @@ export default function AppHeader({
               <Text
                 fontSize="sm"
                 fontWeight="semibold"
-                color="gray.500"
+                color="ink.600"
                 textTransform="uppercase"
               >
                 Muistiinpanot
@@ -251,7 +261,9 @@ export default function AppHeader({
                   justifyContent="flex-start"
                   w="full"
                   onClick={() => handleTabClick(key)}
-                  size="md"
+                  size="lg"
+                  minH="44px"
+                  aria-current={activeTab === key ? 'page' : undefined}
                 >
                   {NOTE_SECTIONS[key].drawerLabel}
                 </Button>
@@ -265,7 +277,8 @@ export default function AppHeader({
                   }}
                   w="full"
                   justifyContent="flex-start"
-                  size="md"
+                  size="lg"
+                  minH="44px"
                   variant="outline"
                   colorPalette="ink"
                   mt={2}
@@ -283,13 +296,14 @@ export default function AppHeader({
                   }}
                   w="full"
                   justifyContent="flex-start"
-                  size="md"
+                  size="lg"
+                  minH="44px"
                   colorPalette="ink"
                   variant="outline"
                   mt={4}
                 >
                   <Download size={16} />
-                  Asenna Sovellus
+                  Asenna sovellus
                 </Button>
               )}
 
@@ -305,11 +319,12 @@ export default function AppHeader({
                   onClick={handleSignOut}
                   w="full"
                   justifyContent="flex-start"
-                  size="md"
+                  size="lg"
+                  minH="44px"
                   colorPalette="red"
                 >
                   <LogOut size={16} />
-                  Kirjaudu Ulos
+                  Kirjaudu ulos
                 </Button>
               </Box>
             </VStack>

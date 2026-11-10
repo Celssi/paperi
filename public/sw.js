@@ -1,4 +1,4 @@
-const CACHE_NAME = 'paperi-20261029T090';
+const CACHE_NAME = 'paperi-20261110T104';
 const urlsToCache = [
   '/offline.html',
   '/manifest.json',

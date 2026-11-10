@@ -11,18 +11,18 @@ export interface NoteSectionLabels {
 export const NOTE_SECTIONS: Record<NoteSectionKey, NoteSectionLabels> = {
   all: {
     tabLabel: 'Kaikki',
-    pageTitle: 'Kaikki Muistiinpanot',
-    drawerLabel: 'Kaikki Muistiinpanot',
+    pageTitle: 'Kaikki muistiinpanot',
+    drawerLabel: 'Kaikki muistiinpanot',
   },
   shared: {
     tabLabel: 'Jaetut',
-    pageTitle: 'Jaetut Muistiinpanot',
-    drawerLabel: 'Jaetut Muistiinpanot',
+    pageTitle: 'Jaetut muistiinpanot',
+    drawerLabel: 'Jaetut muistiinpanot',
   },
   private: {
     tabLabel: 'Yksityiset',
-    pageTitle: 'Yksityiset Muistiinpanot',
-    drawerLabel: 'Yksityiset Muistiinpanot',
+    pageTitle: 'Yksityiset muistiinpanot',
+    drawerLabel: 'Yksityiset muistiinpanot',
   },
 };
 

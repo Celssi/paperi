@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  chakra,
   CardRoot,
   CardBody,
   CardHeader,
@@ -28,6 +29,7 @@ interface NoteCardProps {
 }
 
 export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
+  const title = note.title || 'Nimetön';
   return (
     <CardRoot
       size="sm"
@@ -36,10 +38,20 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
       borderRadius="xl"
       borderColor="paper.200"
       shadow="sm"
+      position="relative"
       onClick={() => onEdit(note)}
       _hover={{
         shadow: 'md',
-        borderColor: 'ink.200',
+        borderColor: 'ink.300',
+        transform: 'translateY(-1px)',
+      }}
+      css={{
+        '&:has(.note-card-open:focus-visible)': {
+          outline: '3px solid var(--chakra-colors-ink-500)',
+          outlineOffset: '2px',
+          borderColor: 'var(--chakra-colors-ink-500)',
+          boxShadow: 'var(--chakra-shadows-md)',
+        },
       }}
       transition="all 0.2s"
     >
@@ -47,10 +59,21 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         <Flex justify="space-between" align="start">
           <VStack align="start" gap={3} flex={1}>
             <NoteCategoryTag category={note.category} />
-            <Text
+            {/* Real button so the card opens with Tab + Enter/Space; the click
+                bubbles to the card's onClick. */}
+            <chakra.button
+              type="button"
+              className="note-card-open"
+              textAlign="left"
+              w="full"
+              p={0}
+              bg="transparent"
+              color="inherit"
+              cursor="pointer"
+              outline="none"
               fontWeight="semibold"
               fontSize="md"
-              lineClamp={2}
+              lineHeight="short"
               css={{
                 display: '-webkit-box',
                 WebkitLineClamp: 2,
@@ -58,18 +81,23 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                 overflow: 'hidden',
               }}
             >
-              {note.title || 'Nimetön'}
-            </Text>
+              {title}
+            </chakra.button>
           </VStack>
           <MenuRoot closeOnSelect={true}>
             <MenuTrigger asChild>
               <IconButton
                 variant="ghost"
                 size="sm"
-                aria-label="Note options"
+                minW="44px"
+                minH="44px"
+                mt={-2}
+                me={-2}
+                color="ink.600"
+                aria-label={`Muistiinpanon ${title} valinnat`}
                 onClick={e => e.stopPropagation()}
               >
-                <MoreHorizontal size={16} />
+                <MoreHorizontal size={18} aria-hidden />
               </IconButton>
             </MenuTrigger>
             <MenuContent onClick={e => e.stopPropagation()}>
@@ -99,7 +127,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </Flex>
       </CardHeader>
       <CardBody pt={0}>
-        <Text fontSize="xs" color="gray.400">
+        <Text fontSize="xs" color={{ base: 'ink.600', _dark: 'gray.400' }}>
           {noteTimestampLabel(note)}
         </Text>
       </CardBody>

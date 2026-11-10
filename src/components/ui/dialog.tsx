@@ -52,8 +52,8 @@ export function DialogCloseTrigger({ ref, ...props }: DialogCloseTriggerProps) {
     >
       <CloseButton
         size={{ base: 'md', md: 'sm' }}
-        minH={{ base: '32px', md: 'auto' }}
-        minW={{ base: '32px', md: 'auto' }}
+        minH={{ base: '44px', md: 'auto' }}
+        minW={{ base: '44px', md: 'auto' }}
         ref={ref}
       >
         {props.children}
