@@ -13,6 +13,7 @@
     "format:check": "prettier --check .",
     "update-cache": "node scripts/update-cache-version.js paperi",
     "doctor": "react-doctor .",
+    "sync-firestore-rules": "node scripts/sync-firestore-rules.js",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"
   },
   "dependencies": {

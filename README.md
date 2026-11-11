@@ -42,7 +42,7 @@ npm install
    - Enable Google Authentication in Firebase Console
    - Set up Firestore database
    - Deploy Firestore security rules: `firebase deploy --only firestore:rules`
-   - **Important:** When adding users, update both `NEXT_PUBLIC_ALLOWED_EMAILS` and `firestore.rules`
+   - **Important:** When adding users, set `NEXT_PUBLIC_ALLOWED_EMAILS` and run `npm run sync-firestore-rules` before deploying rules
 
 4. Run the development server:
 
