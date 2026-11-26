@@ -389,7 +389,17 @@ div[data-contents='true'] {
 
 /* Full-height editor only below Chakra's md breakpoint (768px). Unlayered CSS
    beats Chakra props, so without the media query desktop dialogs were forced
-   to full viewport height. */
+   to full viewport height. size="full" also leaves min-height: 100dvh on the
+   dialog at every breakpoint; reset it here so desktop height follows content. */
+@media (min-width: 768px) {
+  .mobile-keyboard-container {
+    align-self: center !important;
+    height: auto !important;
+    min-height: auto !important;
+    max-height: calc(100vh - 2rem) !important;
+  }
+}
+
 @media (max-width: 767.98px) {
   @supports (height: 100dvh) {
     .mobile-keyboard-aware {

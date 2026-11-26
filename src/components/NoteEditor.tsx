@@ -51,11 +51,14 @@ export default function NoteEditor({
     >
       <DialogContent
         // Same width in read and edit mode so the dialog doesn't jump when
-        // toggling; height follows content on desktop, capped by maxH.
+        // toggling. Height follows content on desktop, capped by maxH.
+        // size="full" sets minH 100dvh, and the xl size does not clear it,
+        // so desktop must reset minH explicitly or the dialog stays full viewport.
         maxW={{ base: '100%', md: DESKTOP_DIALOG_MAX_W }}
         w="100%"
         maxH={{ base: '100%', md: 'calc(100vh - 2rem)' }}
         h={{ base: '100%', md: 'auto' }}
+        minH={{ base: '100dvh', md: 'auto' }}
         borderRadius={{ base: 0, md: 'xl' }}
         shadow={{ base: 'none', md: 'xl' }}
         borderWidth={{ base: 0, md: '1px' }}
