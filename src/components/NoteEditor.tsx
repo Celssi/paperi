@@ -10,6 +10,8 @@ import {
   useNoteEditor,
 } from '@/hooks/useNoteEditor';
 
+const DESKTOP_DIALOG_MAX_W = 'min(90vw, 48rem)';
+
 interface NoteEditorProps {
   note?: Note | null;
   isOpen: boolean;
@@ -43,14 +45,15 @@ export default function NoteEditor({
       open={isOpen}
       onOpenChange={e => !e.open && handleClose()}
       size={{ base: 'full', md: 'xl' }}
+      placement="center"
+      scrollBehavior="inside"
       motionPreset="slide-in-bottom"
     >
       <DialogContent
-        maxW={{
-          base: '100%',
-          md: state.isEditMode ? 'min(90vw, 72rem)' : 'min(90vw, 48rem)',
-        }}
-        w={{ base: '100%', md: '100%' }}
+        // Same width in read and edit mode so the dialog doesn't jump when
+        // toggling; height follows content on desktop, capped by maxH.
+        maxW={{ base: '100%', md: DESKTOP_DIALOG_MAX_W }}
+        w="100%"
         maxH={{ base: '100%', md: 'calc(100vh - 2rem)' }}
         h={{ base: '100%', md: 'auto' }}
         borderRadius={{ base: 0, md: 'xl' }}

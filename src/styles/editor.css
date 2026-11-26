@@ -387,17 +387,22 @@ div[data-contents='true'] {
   max-width: 100%;
 }
 
-@supports (height: 100dvh) {
-  .mobile-keyboard-aware {
-    height: 100dvh;
-    max-height: 100dvh;
+/* Full-height editor only below Chakra's md breakpoint (768px). Unlayered CSS
+   beats Chakra props, so without the media query desktop dialogs were forced
+   to full viewport height. */
+@media (max-width: 767.98px) {
+  @supports (height: 100dvh) {
+    .mobile-keyboard-aware {
+      height: 100dvh;
+      max-height: 100dvh;
+    }
   }
-}
 
-@supports not (height: 100dvh) {
-  .mobile-keyboard-aware {
-    height: 100vh;
-    max-height: 100vh;
+  @supports not (height: 100dvh) {
+    .mobile-keyboard-aware {
+      height: 100vh;
+      max-height: 100vh;
+    }
   }
 }
 
@@ -436,10 +441,12 @@ div[data-contents='true'] {
 }
 
 @supports (-webkit-touch-callout: none) {
-  .mobile-keyboard-container {
-    /* Use viewport units that account for keyboard */
-    height: 100vh;
-    height: 100dvh;
+  @media (max-width: 767.98px) {
+    .mobile-keyboard-container {
+      /* Use viewport units that account for keyboard */
+      height: 100vh;
+      height: 100dvh;
+    }
   }
 
   .modal-open {
