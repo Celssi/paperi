@@ -37,6 +37,10 @@ function EditorToolbarButton({
     <IconButton
       aria-label={ariaLabel}
       size="sm"
+      // On phones the buttons share the toolbar width so all actions fit on
+      // one row; from md up they keep their natural size.
+      flex={{ base: 1, md: 'none' }}
+      minW={{ base: 0, md: 9 }}
       variant={isActive ? 'solid' : 'ghost'}
       colorPalette={isActive ? 'ink' : 'gray'}
       onClick={e => {
@@ -88,7 +92,12 @@ export default function TipTapToolbar({
       borderColor="gray.200"
       flexShrink={0}
     >
-      <HStack gap={{ base: 0.5, md: 1 }} wrap="wrap" justify="start">
+      <HStack
+        w="100%"
+        gap={{ base: 0.5, md: 1 }}
+        wrap={{ base: 'nowrap', md: 'wrap' }}
+        justify="start"
+      >
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           isActive={editor.isActive('bold')}
@@ -146,6 +155,7 @@ export default function TipTapToolbar({
         <Separator
           orientation="vertical"
           height={{ base: '20px', md: '24px' }}
+          flexShrink={0}
         />
 
         <EditorToolbarButton
@@ -189,6 +199,7 @@ export default function TipTapToolbar({
         <Separator
           orientation="vertical"
           height={{ base: '20px', md: '24px' }}
+          flexShrink={0}
         />
 
         <EditorToolbarButton
