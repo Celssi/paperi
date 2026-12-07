@@ -16,9 +16,9 @@ export default function NotesListSkeleton() {
       {PLACEHOLDER_CARDS.map(key => (
         <Box
           key={key}
-          bg="white"
+          bg="bg"
           borderWidth="1px"
-          borderColor="paper.200"
+          borderColor="border.paper"
           borderRadius="xl"
           p={4}
         >

@@ -203,7 +203,7 @@ export default function NotesList({
           direction={{ base: 'column', md: 'row' }}
           gap={{ base: 4, md: 0 }}
         >
-          <Heading as="h1" size={{ base: 'lg', md: 'xl' }} color="ink.800">
+          <Heading as="h1" size={{ base: 'lg', md: 'xl' }} color="fg.heading">
             {NOTE_SECTIONS[category].pageTitle}
           </Heading>
           <Button
@@ -229,20 +229,16 @@ export default function NotesList({
           <NotesListSkeleton />
         ) : state.notes.length === 0 ? (
           <Box textAlign="center" py={20}>
-            <Text fontSize="lg" color={{ base: 'ink.700', _dark: 'gray.300' }}>
+            <Text fontSize="lg" color="fg.inkStrong">
               Ei vielä muistiinpanoja
             </Text>
           </Box>
         ) : filteredNotes.length === 0 ? (
           <Box textAlign="center" py={20} role="status">
-            <Text fontSize="lg" color={{ base: 'ink.700', _dark: 'gray.300' }}>
+            <Text fontSize="lg" color="fg.inkStrong">
               {`Ei hakutuloksia haulle "${state.searchQuery}"`}
             </Text>
-            <Text
-              fontSize="sm"
-              color={{ base: 'ink.600', _dark: 'gray.400' }}
-              mt={2}
-            >
+            <Text fontSize="sm" color="fg.ink" mt={2}>
               Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki
               muistiinpanot
             </Text>
