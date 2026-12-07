@@ -27,3 +27,18 @@ export function MenuContent({
 export const MenuRoot = ChakraMenu.Root;
 export const MenuItem = ChakraMenu.Item;
 export const MenuTrigger = ChakraMenu.Trigger;
+export const MenuRadioItemGroup = ChakraMenu.RadioItemGroup;
+export const MenuItemGroupLabel = ChakraMenu.ItemGroupLabel;
+export const MenuSeparator = ChakraMenu.Separator;
+
+export function MenuRadioItem({
+  children,
+  ...rest
+}: ChakraMenu.RadioItemProps) {
+  return (
+    <ChakraMenu.RadioItem {...rest}>
+      {children}
+      <ChakraMenu.ItemIndicator />
+    </ChakraMenu.RadioItem>
+  );
+}

@@ -50,7 +50,10 @@ export default function LoginPage() {
   return (
     <Box
       minH="100vh"
-      bg="linear-gradient(165deg, #faf9f6 0%, #f3f1eb 45%, #eef1e8 100%)"
+      bg={{
+        base: 'linear-gradient(165deg, #faf9f6 0%, #f3f1eb 45%, #eef1e8 100%)',
+        _dark: 'linear-gradient(165deg, #161b21 0%, #1e252d 45%, #1c2420 100%)',
+      }}
     >
       <Container
         as="main"
@@ -83,12 +86,12 @@ export default function LoginPage() {
                   as="h1"
                   size="2xl"
                   mb={4}
-                  color="ink.700"
+                  color="fg.inkStrong"
                   letterSpacing="-0.02em"
                 >
                   Paperi
                 </Heading>
-                <Text fontSize="lg" color="ink.600">
+                <Text fontSize="lg" color="fg.ink">
                   Yhteiset muistiinpanot, listat ja tehtävät
                 </Text>
               </Box>
@@ -112,9 +115,9 @@ export default function LoginPage() {
                   variant="outline"
                   colorPalette="ink"
                   borderWidth={2}
-                  borderColor="ink.200"
+                  borderColor="border.ink"
                   _hover={{
-                    bg: 'paper.100',
+                    bg: 'bg.subtle',
                     borderColor: 'ink.400',
                   }}
                 >
@@ -122,7 +125,7 @@ export default function LoginPage() {
                   Kirjaudu Google-tilillä
                 </Button>
 
-                <Text fontSize="sm" color="ink.600" textAlign="center" mt={4}>
+                <Text fontSize="sm" color="fg.ink" textAlign="center" mt={4}>
                   Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.
                 </Text>
               </Box>

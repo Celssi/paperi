@@ -58,12 +58,12 @@ export default function NoteEditorHeader({
           {isEditMode ? (
             <HStack
               gap={{ base: 1, md: 2 }}
-              bg="paper.100"
+              bg="bg.subtle"
               borderRadius="full"
               p={{ base: 0.5, md: 1 }}
               width="fit-content"
               border="1px solid"
-              borderColor="paper.200"
+              borderColor="border.paper"
             >
               <Button
                 size="xs"
@@ -111,7 +111,7 @@ export default function NoteEditorHeader({
           )}
 
           <HStack gap={{ base: 0, md: 2 }} flexShrink={0} align="center">
-            {isSaving && <Spinner size="sm" color="ink.500" />}
+            {isSaving && <Spinner size="sm" color="fg.inkSubtle" />}
 
             {!isEditMode && note && (
               <Button
@@ -135,14 +135,14 @@ export default function NoteEditorHeader({
                 onClick={onExitEditMode}
                 variant="outline"
                 colorPalette="gray"
-                borderColor="gray.300"
-                bg="white"
+                borderColor="border.emphasized"
+                bg="bg"
                 _hover={{
-                  bg: 'gray.50',
-                  borderColor: 'gray.400',
+                  bg: { base: 'gray.50', _dark: 'bg.subtle' },
+                  borderColor: { base: 'gray.400', _dark: 'ink.500' },
                 }}
                 _active={{
-                  bg: 'gray.100',
+                  bg: 'bg.muted',
                 }}
                 fontSize={{ base: 'xs', md: 'sm' }}
                 px={{ base: 2, md: 3 }}
@@ -158,7 +158,7 @@ export default function NoteEditorHeader({
             <DialogCloseTrigger
               position="static"
               _hover={{
-                bg: 'gray.100',
+                bg: 'bg.muted',
               }}
             />
           </HStack>

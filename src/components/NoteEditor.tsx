@@ -62,7 +62,7 @@ export default function NoteEditor({
         borderRadius={{ base: 0, md: 'xl' }}
         shadow={{ base: 'none', md: 'xl' }}
         borderWidth={{ base: 0, md: '1px' }}
-        borderColor={{ base: 'transparent', md: 'gray.100' }}
+        borderColor={{ base: 'transparent', md: 'border.muted' }}
         display="flex"
         flexDirection="column"
         overflow="hidden"

@@ -36,20 +36,20 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
       variant="outline"
       cursor="pointer"
       borderRadius="xl"
-      borderColor="paper.200"
+      borderColor="border.paper"
       shadow="sm"
       position="relative"
       onClick={() => onEdit(note)}
       _hover={{
         shadow: 'md',
-        borderColor: 'ink.300',
+        borderColor: 'border.inkEmphasized',
         transform: 'translateY(-1px)',
       }}
       css={{
         '&:has(.note-card-open:focus-visible)': {
-          outline: '3px solid var(--chakra-colors-ink-500)',
+          outline: '3px solid var(--chakra-colors-ink-focus-ring)',
           outlineOffset: '2px',
-          borderColor: 'var(--chakra-colors-ink-500)',
+          borderColor: 'var(--chakra-colors-ink-focus-ring)',
           boxShadow: 'var(--chakra-shadows-md)',
         },
       }}
@@ -108,7 +108,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
                 me={-2}
                 position="relative"
                 zIndex={1}
-                color="ink.600"
+                color="fg.ink"
                 aria-label={`Muistiinpanon ${title} valinnat`}
                 onClick={e => e.stopPropagation()}
               >
@@ -128,7 +128,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
               </MenuItem>
               <MenuItem
                 value="delete"
-                color="red.500"
+                color="fg.error"
                 onClick={e => {
                   e.stopPropagation();
                   onDelete(note.id);
@@ -142,7 +142,7 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </Flex>
       </CardHeader>
       <CardBody pt={0}>
-        <Text fontSize="xs" color={{ base: 'ink.600', _dark: 'gray.400' }}>
+        <Text fontSize="xs" color="fg.ink">
           {noteTimestampLabel(note)}
         </Text>
       </CardBody>

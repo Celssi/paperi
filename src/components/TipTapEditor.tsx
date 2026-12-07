@@ -254,9 +254,9 @@ export default function TipTapEditor({
     <Box
       ref={editorRef}
       border="1px"
-      borderColor="gray.200"
+      borderColor="border"
       borderRadius="md"
-      bg="white"
+      bg="bg"
       display="flex"
       flexDirection="column"
       flex={1}

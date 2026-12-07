@@ -9,7 +9,7 @@ export function Provider(props: ColorModeProviderProps) {
   return (
     <EmotionRegistry>
       <ChakraProvider value={system}>
-        <ColorModeProvider defaultTheme="light" {...props} />
+        <ColorModeProvider defaultTheme="system" enableSystem {...props} />
       </ChakraProvider>
     </EmotionRegistry>
   );

@@ -16,7 +16,7 @@ export const Toaster = () => {
         {toast => (
           <Toast.Root width={{ md: 'sm' }}>
             {toast.type === 'loading' ? (
-              <Spinner size="sm" color="ink.500" />
+              <Spinner size="sm" color="fg.inkSubtle" />
             ) : (
               <Toast.Indicator />
             )}

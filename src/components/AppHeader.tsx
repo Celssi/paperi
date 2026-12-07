@@ -26,7 +26,6 @@ import {
   NOTE_SECTIONS,
   type NoteSectionKey,
 } from '@/lib/noteSections';
-import { useColorModeValue } from '@/components/ui/color-mode';
 import {
   DrawerRoot,
   DrawerContent,
@@ -40,8 +39,13 @@ import {
   MenuTrigger,
   MenuContent,
   MenuItem,
+  MenuSeparator,
 } from '@/components/ui/menu';
 import { Avatar } from '@/components/ui/avatar';
+import {
+  ColorModeButtonGroup,
+  ColorModeMenuGroup,
+} from '@/components/ColorModeSwitcher';
 
 const MOBILE_MENU_ID = 'paperi-mobiilivalikko';
 
@@ -61,8 +65,6 @@ export default function AppHeader({
   onExportMarkdown,
 }: AppHeaderProps) {
   const { user, signOut } = useAuth();
-  const bgColor = useColorModeValue('white', 'gray.800');
-  const borderColor = useColorModeValue('gray.200', 'gray.700');
   const { open: isOpen, onOpen, onClose } = useDisclosure();
   const isMobile = useBreakpointValue({ base: true, md: false });
   const iconSize = useBreakpointValue({ base: 24, md: 20 });
@@ -92,9 +94,9 @@ export default function AppHeader({
       <Box
         as="header"
         w="full"
-        bg={bgColor}
+        bg="bg"
         borderBottom="1px"
-        borderColor={borderColor}
+        borderColor="border"
         position="sticky"
         top={0}
         zIndex={100}
@@ -110,7 +112,7 @@ export default function AppHeader({
                 borderRadius="full"
               />
               {/* Brand, not the page heading: the list title is the h1. */}
-              <Heading as="p" size={{ base: 'md', md: 'lg' }} color="ink.600">
+              <Heading as="p" size={{ base: 'md', md: 'lg' }} color="fg.ink">
                 Paperi
               </Heading>
             </HStack>
@@ -178,6 +180,9 @@ export default function AppHeader({
                         Vie Markdown
                       </MenuItem>
                     )}
+                    <MenuSeparator />
+                    <ColorModeMenuGroup />
+                    <MenuSeparator />
                     <MenuItem
                       value="sign-out"
                       onClick={handleSignOut}
@@ -234,7 +239,7 @@ export default function AppHeader({
                   <Text fontSize="sm" fontWeight="medium">
                     {user?.displayName || 'Käyttäjä'}
                   </Text>
-                  <Text fontSize="xs" color="ink.600">
+                  <Text fontSize="xs" color="fg.ink">
                     {user?.email}
                   </Text>
                 </VStack>
@@ -247,7 +252,7 @@ export default function AppHeader({
               <Text
                 fontSize="sm"
                 fontWeight="semibold"
-                color="ink.600"
+                color="fg.ink"
                 textTransform="uppercase"
               >
                 Muistiinpanot
@@ -307,13 +312,20 @@ export default function AppHeader({
                 </Button>
               )}
 
-              <Box
-                borderTop="1px"
-                borderColor="gray.200"
-                w="full"
-                pt={4}
-                mt={6}
-              >
+              <Box borderTop="1px" borderColor="border" w="full" pt={4} mt={6}>
+                <Text
+                  fontSize="sm"
+                  fontWeight="semibold"
+                  color="fg.ink"
+                  textTransform="uppercase"
+                  mb={2}
+                >
+                  Teema
+                </Text>
+                <ColorModeButtonGroup />
+              </Box>
+
+              <Box borderTop="1px" borderColor="border" w="full" pt={4}>
                 <Button
                   variant="ghost"
                   onClick={handleSignOut}

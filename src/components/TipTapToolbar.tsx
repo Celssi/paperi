@@ -89,7 +89,7 @@ export default function TipTapToolbar({
     <Box
       p={{ base: 0, md: 2 }}
       borderBottom="1px"
-      borderColor="gray.200"
+      borderColor="border"
       flexShrink={0}
     >
       <HStack

@@ -1,0 +1,64 @@
+'use client';
+
+import { Button, VStack } from '@chakra-ui/react';
+import {
+  COLOR_MODE_OPTIONS,
+  useColorMode,
+  type ColorModePreference,
+} from '@/components/ui/color-mode';
+import {
+  MenuItemGroupLabel,
+  MenuRadioItem,
+  MenuRadioItemGroup,
+} from '@/components/ui/menu';
+
+/** Teemavalinta käyttäjävalikkoon (desktop). */
+export function ColorModeMenuGroup() {
+  const { preference, setPreference } = useColorMode();
+  return (
+    <MenuRadioItemGroup
+      value={preference}
+      onValueChange={details =>
+        setPreference(details.value as ColorModePreference)
+      }
+    >
+      <MenuItemGroupLabel fontSize="xs" color="fg.muted">
+        Teema
+      </MenuItemGroupLabel>
+      {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => (
+        <MenuRadioItem key={value} value={value} fontSize="sm">
+          <Icon size={16} aria-hidden />
+          {label}
+        </MenuRadioItem>
+      ))}
+    </MenuRadioItemGroup>
+  );
+}
+
+/** Teemavalinta mobiilivalikkoon, samaan tyyliin kuin osionavigaatio. */
+export function ColorModeButtonGroup() {
+  const { preference, setPreference } = useColorMode();
+  return (
+    <VStack role="group" aria-label="Teema" align="stretch" gap={1} w="full">
+      {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => {
+        const selected = preference === value;
+        return (
+          <Button
+            key={value}
+            variant={selected ? 'solid' : 'ghost'}
+            colorPalette={selected ? 'ink' : 'gray'}
+            justifyContent="flex-start"
+            w="full"
+            size="lg"
+            minH="44px"
+            aria-pressed={selected}
+            onClick={() => setPreference(value)}
+          >
+            <Icon size={16} aria-hidden />
+            {label}
+          </Button>
+        );
+      })}
+    </VStack>
+  );
+}

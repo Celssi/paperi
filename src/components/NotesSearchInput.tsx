@@ -21,7 +21,7 @@ export default function NotesSearchInput({
         transform="translateY(-50%)"
         zIndex={2}
         pointerEvents="none"
-        color="ink.500"
+        color="fg.inkSubtle"
       >
         <Search size={18} strokeWidth={2} aria-hidden />
       </Box>
@@ -31,28 +31,28 @@ export default function NotesSearchInput({
         value={value}
         onChange={e => onChange(e.target.value)}
         size="lg"
-        bg="white"
+        bg="bg"
         borderWidth="1px"
-        borderColor="paper.200"
+        borderColor="border.paper"
         borderRadius="xl"
         pl={11}
         pr={value ? 11 : 4}
-        color="gray.800"
-        _placeholder={{ color: 'ink.500' }}
+        color="fg.input"
+        _placeholder={{ color: 'fg.inkSubtle' }}
         boxShadow="sm"
         _hover={{
-          borderColor: 'ink.200',
+          borderColor: 'border.ink',
           boxShadow: 'md',
         }}
         _focus={{
-          borderColor: 'ink.500',
+          borderColor: 'ink.focusRing',
           boxShadow:
-            '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            '0 0 0 1px var(--chakra-colors-ink-focus-ring), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
         }}
         _focusVisible={{
-          borderColor: 'ink.500',
+          borderColor: 'ink.focusRing',
           boxShadow:
-            '0 0 0 1px var(--chakra-colors-ink-500), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
+            '0 0 0 1px var(--chakra-colors-ink-focus-ring), 0 1px 2px 0 rgba(0, 0, 0, 0.05)',
         }}
       />
       {value && (
@@ -68,7 +68,7 @@ export default function NotesSearchInput({
             size="sm"
             minW="44px"
             minH="44px"
-            color="ink.600"
+            color="fg.ink"
             variant="ghost"
             onClick={() => onChange('')}
           >
