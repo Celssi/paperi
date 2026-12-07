@@ -16,6 +16,9 @@ import {
   subscribeToNote,
   updateLastOpened,
 } from '@/lib/firestore';
+import { MAX_SAVEABLE_NOTE_BYTES, noteByteSize } from '@/lib/noteImage';
+
+const NOTE_TOO_LARGE_TOAST_ID = 'note-too-large';
 
 type EditorState = {
   title: string;
@@ -207,21 +210,34 @@ export function useNoteEditor(
       const activeElement = document.activeElement as HTMLElement;
       const wasTitleInputFocused = activeElement === titleInputRef.current;
 
+      const currentTitle = forceTitle !== undefined ? forceTitle : state.title;
+      const currentContent =
+        forceContent !== undefined ? forceContent : state.content;
+      const currentCategory =
+        forceCategory !== undefined ? forceCategory : state.category;
+
+      const noteFields = {
+        title: currentTitle.trim() || 'Nimetön',
+        content: currentContent,
+        category: currentCategory,
+      };
+
+      // Firestore rejects documents over 1 MiB; say so instead of a generic
+      // save error. Changes stay unsaved until the note shrinks.
+      if (noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES) {
+        if (!toaster.isVisible(NOTE_TOO_LARGE_TOAST_ID)) {
+          toaster.error({
+            id: NOTE_TOO_LARGE_TOAST_ID,
+            title: 'Muistiinpano on liian suuri',
+            description:
+              'Muutoksia ei tallennettu. Poista kuvia tai lyhennä sisältöä.',
+          });
+        }
+        return;
+      }
+
       dispatch({ type: 'SET_IS_SAVING', isSaving: true });
       try {
-        const currentTitle =
-          forceTitle !== undefined ? forceTitle : state.title;
-        const currentContent =
-          forceContent !== undefined ? forceContent : state.content;
-        const currentCategory =
-          forceCategory !== undefined ? forceCategory : state.category;
-
-        const noteFields = {
-          title: currentTitle.trim() || 'Nimetön',
-          content: currentContent,
-          category: currentCategory,
-        };
-
         if (state.currentNoteId) {
           await updateNote(state.currentNoteId, noteFields);
         } else {

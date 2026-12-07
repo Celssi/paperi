@@ -12,12 +12,18 @@ import { Box } from '@chakra-ui/react';
 import { useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import {
   AutoLink,
+  ImageFileHandler,
   MobileSafeTaskItem,
+  NoteImage,
   ReadOnlyCheckboxPlugin,
   READ_ONLY_TOGGLE_META,
 } from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
-import { addEditorLink, removeCompletedTasks } from './tiptapCommands';
+import {
+  addEditorLink,
+  insertImageFiles,
+  removeCompletedTasks,
+} from './tiptapCommands';
 
 interface TipTapEditorProps {
   content?: string;
@@ -43,6 +49,10 @@ export default function TipTapEditor({
   // the mobile keyboard (seen on Android Gboard; same path can hit iOS).
   const initialContentRef = useRef(content);
   const updateContentRef = useRef<(newContent: string) => boolean>(() => false);
+  // Paste/drop handlers are created with the extensions, before the editor.
+  const insertImagesRef = useRef<(files: File[], pos?: number) => void>(
+    () => {}
+  );
 
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
@@ -90,6 +100,17 @@ export default function TipTapEditor({
         HTMLAttributes: {
           class: 'editor-link',
         },
+      }),
+      NoteImage.configure({
+        inline: false,
+        allowBase64: true,
+        HTMLAttributes: {
+          class: 'note-image',
+        },
+      }),
+      // Before AutoLink so pasted image files never reach the text handler.
+      ImageFileHandler.configure({
+        onFiles: (files, pos) => insertImagesRef.current(files, pos),
       }),
       AutoLink,
       Placeholder.configure({
@@ -145,6 +166,18 @@ export default function TipTapEditor({
     if (!editor) return;
     addEditorLink(editor);
   }, [editor]);
+
+  const addImages = useCallback(
+    (files: File[], pos?: number) => {
+      if (!editor) return;
+      void insertImageFiles(editor, files, pos);
+    },
+    [editor]
+  );
+
+  useLayoutEffect(() => {
+    insertImagesRef.current = addImages;
+  }, [addImages]);
 
   const clearCompletedTasks = useCallback(() => {
     if (!editor) return;
@@ -234,6 +267,7 @@ export default function TipTapEditor({
         <TipTapToolbar
           editor={editor}
           onAddLink={addLink}
+          onAddImages={addImages}
           onRemoveCompletedTasks={clearCompletedTasks}
         />
       )}

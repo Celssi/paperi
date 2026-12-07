@@ -1,8 +1,10 @@
 import { Extension, mergeAttributes } from '@tiptap/core';
 import TaskItem from '@tiptap/extension-task-item';
+import Image from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
+import { isAllowedImageDataUrl } from '@/lib/noteImage';
 
 /** Transaction meta set only when the user toggles a task box in view mode. */
 export const READ_ONLY_TOGGLE_META = 'paperiReadOnlyToggle';
@@ -111,6 +113,79 @@ export const MobileSafeTaskItem = TaskItem.extend({
         },
       };
     };
+  },
+});
+
+/**
+ * Block image stored as a base64 data URL inside the note HTML. Only raster
+ * data URLs are parsed, so pasted web content cannot hotlink external images
+ * and SVG never gets in. The `![alt](url)` input rule is disabled for the
+ * same reason.
+ */
+export const NoteImage = Image.extend({
+  parseHTML() {
+    return [
+      {
+        tag: 'img[src]',
+        getAttrs: element =>
+          isAllowedImageDataUrl((element as HTMLElement).getAttribute('src'))
+            ? null
+            : false,
+      },
+    ];
+  },
+  addInputRules() {
+    return [];
+  },
+});
+
+function imageFilesFrom(list: FileList | null | undefined): File[] {
+  if (!list) return [];
+  return Array.from(list).filter(file => file.type.startsWith('image/'));
+}
+
+type ImageFileHandlerOptions = {
+  /** `pos` is the drop position; omitted for paste (insert at selection). */
+  onFiles: ((files: File[], pos?: number) => void) | null;
+};
+
+/** Routes pasted and dropped image files to the editor's image pipeline. */
+export const ImageFileHandler = Extension.create<ImageFileHandlerOptions>({
+  name: 'imageFileHandler',
+
+  addOptions() {
+    return { onFiles: null };
+  },
+
+  addProseMirrorPlugins() {
+    const { onFiles } = this.options;
+    return [
+      new Plugin({
+        key: new PluginKey('imageFileHandler'),
+        props: {
+          handlePaste(view, event) {
+            if (!onFiles || !view.editable) return false;
+            const files = imageFilesFrom(event.clipboardData?.files);
+            if (files.length === 0) return false;
+            event.preventDefault();
+            onFiles(files);
+            return true;
+          },
+          handleDrop(view, event, _slice, moved) {
+            if (!onFiles || !view.editable || moved) return false;
+            const files = imageFilesFrom(event.dataTransfer?.files);
+            if (files.length === 0) return false;
+            event.preventDefault();
+            const pos = view.posAtCoords({
+              left: event.clientX,
+              top: event.clientY,
+            })?.pos;
+            onFiles(files, pos);
+            return true;
+          },
+        },
+      }),
+    ];
   },
 });
 

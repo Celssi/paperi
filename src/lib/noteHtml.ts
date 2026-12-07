@@ -1,18 +1,24 @@
 /**
+ * Parses note HTML into an inert document. Unlike innerHTML on a live element,
+ * DOMParser does not load or decode `<img>` sources, which matters now that
+ * notes can embed large base64 images and search runs on every keystroke.
+ */
+function parseNoteHtml(html: string): HTMLElement {
+  return new DOMParser().parseFromString(html, 'text/html').body;
+}
+
+/**
  * Plain text from note HTML (e.g. for search).
  */
 export function extractPlainTextFromNoteHtml(html: string): string {
-  const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = html;
-  return tempDiv.textContent || tempDiv.innerText || '';
+  return parseNoteHtml(html).textContent || '';
 }
 
 /**
  * Best-effort HTML → Markdown for export (TipTap output).
  */
 export function convertNoteHtmlToMarkdown(html: string): string {
-  const tempDiv = document.createElement('div');
-  tempDiv.innerHTML = html;
+  const root = parseNoteHtml(html);
 
   const processNode = (node: Node): string => {
     if (node.nodeType === Node.TEXT_NODE) {
@@ -31,6 +37,9 @@ export function convertNoteHtmlToMarkdown(html: string): string {
         return children + '\n\n';
       case 'br':
         return '\n';
+      case 'img':
+        // Base64 image data would bloat the export; leave a placeholder.
+        return '![kuva]\n\n';
       case 'strong':
       case 'b':
         return `**${children}**`;
@@ -115,5 +124,5 @@ export function convertNoteHtmlToMarkdown(html: string): string {
     }
   };
 
-  return processNode(tempDiv).trim();
+  return processNode(root).trim();
 }

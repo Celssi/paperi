@@ -5,6 +5,7 @@ A collaborative notes application inspired by Dropbox Paper, built with Next.js,
 ## Features
 
 - 📝 Rich text editing with TipTap (bullet points, numbered lists, checkboxes)
+- 🖼️ Images in notes (toolbar button, paste or drag and drop)
 - 🔐 Firebase Authentication (Google sign-in only)
 - 📱 Mobile-first PWA design
 - 🔄 Real-time collaboration for shared notes
@@ -80,6 +81,16 @@ The security rules are configured to:
 - Users can create and edit their own notes
 - Users can read and edit shared notes from both users
 - Private notes are only accessible to their creator
+
+### Images in notes
+
+Images are stored inside the note's HTML as base64 data URLs, in the same Firestore document as the text, so no extra storage bucket or rules are needed. Because Firestore documents are limited to 1 MiB:
+
+- images are downscaled in the browser to at most 1600 px on the longest side and re-encoded as WebP (JPEG fallback), quality 0.8
+- only PNG, JPEG, WebP and GIF are accepted (no SVG)
+- a new image is refused if the note content would grow past ~900 kB, and saving is blocked with a message above ~1 MB
+
+A note typically fits a handful of photos. If notes need many or large images, move to Firebase Storage and keep only URLs in the HTML.
 
 ## Deployment
 
