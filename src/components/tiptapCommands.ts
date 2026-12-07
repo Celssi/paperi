@@ -1,4 +1,72 @@
 import type { Editor } from '@tiptap/react';
+import { toaster } from '@/components/ui/toaster-instance';
+import {
+  NoteImageError,
+  canInsertImage,
+  compressImageFile,
+  imageHtmlByteSize,
+  utf8ByteLength,
+} from '@/lib/noteImage';
+
+const IMAGE_TOO_LARGE_MESSAGE =
+  'Muistiinpano kasvaisi liian suureksi. Poista kuvia tai jaa sisältö useampaan muistiinpanoon.';
+
+/**
+ * Compresses image files and inserts them as block images, either at `pos`
+ * (drag and drop) or at the current selection. Files that fail validation or
+ * would push the note past the size limit are skipped with a toast.
+ */
+export async function insertImageFiles(
+  editor: Editor,
+  files: File[],
+  pos?: number
+) {
+  if (files.length === 0) return;
+
+  const sources: string[] = [];
+  let contentBytes = utf8ByteLength(editor.getHTML());
+  let tooLarge = false;
+
+  for (const file of files) {
+    try {
+      const src = await compressImageFile(file);
+      if (!canInsertImage(contentBytes, src)) {
+        tooLarge = true;
+        continue;
+      }
+      contentBytes += imageHtmlByteSize(src);
+      sources.push(src);
+    } catch (error) {
+      console.error('Image insert failed:', error);
+      toaster.error({
+        title: 'Kuvan lisääminen epäonnistui',
+        description:
+          error instanceof NoteImageError
+            ? error.message
+            : 'Kuvaa ei voitu käsitellä.',
+      });
+    }
+  }
+
+  if (tooLarge) {
+    toaster.error({
+      title: 'Kuva on liian suuri',
+      description: IMAGE_TOO_LARGE_MESSAGE,
+    });
+  }
+
+  if (sources.length === 0 || editor.isDestroyed || !editor.isEditable) {
+    return;
+  }
+
+  const nodes = sources.map(src => ({ type: 'image', attrs: { src } }));
+  if (pos === undefined) {
+    editor.chain().focus().insertContent(nodes).run();
+  } else {
+    const at = Math.min(Math.max(0, pos), editor.state.doc.content.size);
+    editor.chain().focus().insertContentAt(at, nodes).run();
+  }
+}
 
 export function addEditorLink(editor: Editor) {
   if (editor.isActive('link')) {

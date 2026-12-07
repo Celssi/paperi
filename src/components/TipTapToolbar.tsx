@@ -13,8 +13,10 @@ import {
   Redo,
   Link as LinkIcon,
   Trash2,
+  ImagePlus,
 } from 'lucide-react';
-import { type ReactElement, type ReactNode } from 'react';
+import { useRef, type ReactElement, type ReactNode } from 'react';
+import { ALLOWED_IMAGE_TYPES } from '@/lib/noteImage';
 
 type EditorToolbarButtonProps = {
   onClick: () => void;
@@ -55,14 +57,18 @@ function EditorToolbarButton({
 type TipTapToolbarProps = {
   editor: Editor;
   onAddLink: () => void;
+  onAddImages: (files: File[]) => void;
   onRemoveCompletedTasks: () => void;
 };
 
 export default function TipTapToolbar({
   editor,
   onAddLink,
+  onAddImages,
   onRemoveCompletedTasks,
 }: TipTapToolbarProps) {
+  const imageInputRef = useRef<HTMLInputElement>(null);
+
   let hasCompletedTask = false;
   editor.state.doc.descendants(node => {
     if (node.type.name === 'taskItem') {
@@ -114,6 +120,28 @@ export default function TipTapToolbar({
         >
           <LinkIcon size={16} />
         </EditorToolbarButton>
+
+        <EditorToolbarButton
+          onClick={() => imageInputRef.current?.click()}
+          ariaLabel="Lisää kuva"
+        >
+          <ImagePlus size={16} />
+        </EditorToolbarButton>
+        <input
+          ref={imageInputRef}
+          type="file"
+          accept={ALLOWED_IMAGE_TYPES.join(',')}
+          multiple
+          hidden
+          aria-hidden="true"
+          tabIndex={-1}
+          onChange={event => {
+            const files = Array.from(event.target.files ?? []);
+            // Reset so picking the same file again still fires onChange.
+            event.target.value = '';
+            if (files.length > 0) onAddImages(files);
+          }}
+        />
 
         <Separator
           orientation="vertical"

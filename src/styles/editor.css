@@ -495,3 +495,21 @@ body.keyboard-visible {
     -webkit-overflow-scrolling: touch;
   }
 }
+
+/* Images (stored inline as base64, see src/lib/noteImage.ts) */
+.ProseMirror img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.75rem 0;
+  border-radius: 6px;
+}
+
+.ProseMirror[contenteditable='true'] img {
+  cursor: pointer;
+}
+
+.ProseMirror img.ProseMirror-selectednode {
+  outline: 3px solid #5a6d82;
+  outline-offset: 2px;
+}
