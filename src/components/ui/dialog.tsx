@@ -65,3 +65,5 @@ export function DialogCloseTrigger({ ref, ...props }: DialogCloseTriggerProps) {
 export const DialogRoot = ChakraDialog.Root;
 export const DialogHeader = ChakraDialog.Header;
 export const DialogBody = ChakraDialog.Body;
+export const DialogTitle = ChakraDialog.Title;
+export const DialogDescription = ChakraDialog.Description;
