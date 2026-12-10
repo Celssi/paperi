@@ -1,108 +1,113 @@
-const CACHE_NAME = 'paperi-20261111T092';
-const urlsToCache = [
-  '/offline.html',
+// CACHE_NAME is replaced on each response with the Cloud Run revision.
+const CACHE_NAME = 'app';
+const OFFLINE_URL = '/offline.html';
+const PRECACHE_URLS = [
+  OFFLINE_URL,
   '/manifest.json',
   '/icons/icon-192x192.png',
   '/icons/icon-512x512.png',
 ];
-const OFFLINE_URL = '/offline.html';
 
-self.addEventListener('install', (event) => {
-  console.log('Service Worker installing...');
+let updating = false;
+
+self.addEventListener('install', event => {
+  updating = Boolean(self.registration.active);
   event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then((cache) => {
-        console.log('Opened cache');
-        return cache.addAll(urlsToCache);
-      })
-      .then(() => {
-        return self.skipWaiting();
-      })
+    caches
+      .open(CACHE_NAME)
+      .then(cache =>
+        Promise.all(
+          PRECACHE_URLS.map(url => cache.add(url).catch(() => undefined))
+        )
+      )
+      .then(() => self.skipWaiting())
   );
 });
 
-self.addEventListener('activate', (event) => {
-  console.log('Service Worker activating...');
-  event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames.map((cacheName) => {
-          if (cacheName !== CACHE_NAME) {
-            console.log('Deleting old cache:', cacheName);
-            return caches.delete(cacheName);
-          }
+function reloadOpenClients() {
+  return self.clients
+    .matchAll({ type: 'window', includeUncontrolled: true })
+    .then(clients =>
+      Promise.all(
+        clients.map(client => {
+          if (!client.navigate) return undefined;
+          return client.navigate(client.url).catch(() => undefined);
         })
-      );
-    }).then(() => {
-      return self.clients.claim();
-    })
+      )
+    );
+}
+
+self.addEventListener('activate', event => {
+  event.waitUntil(
+    caches
+      .keys()
+      .then(names =>
+        Promise.all(
+          names
+            .filter(name => name !== CACHE_NAME)
+            .map(name => caches.delete(name))
+        )
+      )
+      .then(() => self.clients.claim())
+      .then(() => {
+        if (updating) return reloadOpenClients();
+      })
   );
 });
 
-self.addEventListener('fetch', (event) => {
-  // Skip cross-origin and non-GET requests
-  if (
-    event.request.method !== 'GET' ||
-    !event.request.url.startsWith(self.location.origin)
-  ) {
-    return;
-  }
+function isStaticAsset(url) {
+  return (
+    url.pathname.startsWith('/_next/static/') ||
+    url.pathname.startsWith('/icons/') ||
+    url.pathname === '/favicon.ico' ||
+    url.pathname === '/manifest.json'
+  );
+}
 
-  // Never cache API responses
-  if (new URL(event.request.url).pathname.startsWith('/api/')) {
-    return;
-  }
+self.addEventListener('fetch', event => {
+  const request = event.request;
+  if (request.method !== 'GET') return;
 
-  // Network first for HTML documents to ensure fresh content
-  if (event.request.destination === 'document') {
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+
+  if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(
-      fetch(event.request)
-        .then((response) => {
-          if (response.status === 200) {
-            const responseToCache = response.clone();
-            caches.open(CACHE_NAME).then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
+      fetch(request, { cache: 'no-store' })
+        .then(response => {
+          if (response.ok && response.type === 'basic') {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
           }
           return response;
         })
-        .catch(() => {
-          return caches
-            .match(event.request)
-            .then(cached => cached || caches.match(OFFLINE_URL));
-        })
+        .catch(() =>
+          caches
+            .match(request)
+            .then(cached => cached || caches.match(OFFLINE_URL))
+            .then(cached => cached || Response.error())
+        )
     );
     return;
   }
 
-  // Cache first for other resources
+  if (!isStaticAsset(url)) return;
+
   event.respondWith(
-    caches.match(event.request)
-      .then((response) => {
-        if (response) {
-          return response;
+    caches.match(request).then(cached => {
+      if (cached) return cached;
+      return fetch(request).then(response => {
+        if (response.ok && response.type === 'basic') {
+          const copy = response.clone();
+          caches.open(CACHE_NAME).then(cache => cache.put(request, copy));
         }
-
-        const fetchRequest = event.request.clone();
-        return fetch(fetchRequest).then((response) => {
-          if (response.status !== 200 || response.type !== 'basic') {
-            return response;
-          }
-
-          const responseToCache = response.clone();
-          caches.open(CACHE_NAME)
-            .then((cache) => {
-              cache.put(event.request, responseToCache);
-            });
-
-          return response;
-        });
-      })
+        return response;
+      });
+    })
   );
 });
 
-self.addEventListener('message', (event) => {
-  if (event.data && event.data.type === 'SKIP_WAITING') {
-    self.skipWaiting();
-  }
+self.addEventListener('message', event => {
+  if (event.data && event.data.type === 'SKIP_WAITING') self.skipWaiting();
 });

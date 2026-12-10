@@ -37,8 +37,8 @@ ENV NEXT_PUBLIC_ALLOWED_EMAILS=$NEXT_PUBLIC_ALLOWED_EMAILS
 # Disable telemetry during the build
 ENV NEXT_TELEMETRY_DISABLED 1
 
-# Update cache version and build the application
-RUN node scripts/update-cache-version.js paperi && npm run build:docker
+# Build the application
+RUN npm run build:docker
 
 # Production image, copy all the files and run next
 FROM base AS runner

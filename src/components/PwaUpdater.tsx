@@ -5,9 +5,7 @@ import { startPwaUpdates } from '@/lib/pwaUpdate';
 
 export function PwaUpdater() {
   useEffect(() => {
-    startPwaUpdates({
-      prompt: 'Uusi versio on saatavilla! Haluatko päivittää sivun?',
-    });
+    startPwaUpdates();
   }, []);
 
   return null;

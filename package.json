@@ -4,14 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev --turbopack",
-    "build": "node scripts/update-cache-version.js paperi && next build --turbopack",
+    "build": "next build --turbopack",
     "build:docker": "next build --turbopack",
     "start": "next start",
     "lint": "oxlint .",
     "lint:fix": "oxlint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "update-cache": "node scripts/update-cache-version.js paperi",
     "doctor": "react-doctor .",
     "sync-firestore-rules": "node scripts/sync-firestore-rules.js",
     "test": "node --experimental-strip-types --test src/lib/*.test.ts"

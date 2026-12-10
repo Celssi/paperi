@@ -2,6 +2,11 @@ import type { NextConfig } from 'next';
 
 const nextConfig: NextConfig = {
   output: 'standalone',
+  async rewrites() {
+    return {
+      beforeFiles: [{ source: '/sw.js', destination: '/api/pwa-sw' }],
+    };
+  },
   serverExternalPackages: ['sharp', 'onnxruntime-node'],
   turbopack: {
     root: process.cwd(),
