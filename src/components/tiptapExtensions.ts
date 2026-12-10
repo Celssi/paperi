@@ -117,20 +117,25 @@ export const MobileSafeTaskItem = TaskItem.extend({
 });
 
 /**
- * Block image stored as a base64 data URL inside the note HTML. Only raster
- * data URLs are parsed, so pasted web content cannot hotlink external images
- * and SVG never gets in. The `![alt](url)` input rule is disabled for the
- * same reason.
+ * Block image in the note HTML. New images are local blob URLs (or Storage
+ * download URLs once migrated); older notes may still hold base64 data URLs,
+ * which are parsed too. Any other source is rejected, so pasted web content
+ * cannot hotlink external images and SVG never gets in. The `![alt](url)`
+ * input rule is disabled for the same reason.
  */
 export const NoteImage = Image.extend({
   parseHTML() {
     return [
       {
         tag: 'img[src]',
-        getAttrs: element =>
-          isAllowedImageDataUrl((element as HTMLElement).getAttribute('src'))
-            ? null
-            : false,
+        getAttrs: element => {
+          const src = (element as HTMLElement).getAttribute('src');
+          if (!src) return false;
+          const isBlob = /^blob:[a-z0-9][a-z0-9.-]*\/[^/]*$/i.test(src);
+          const isHttp = /^https?:\/\//i.test(src);
+          if (isBlob || isHttp || isAllowedImageDataUrl(src)) return null;
+          return false;
+        },
       },
     ];
   },

@@ -1,8 +1,8 @@
 /**
- * Images are stored inline in the note HTML as base64 data URLs, so they live
- * in the same Firestore document as the text. Firestore caps a document at
- * 1 MiB, which is why every image is downscaled and re-encoded in the browser
- * before it is inserted, and why note size is checked before insert and save.
+ * New images are uploaded to Firebase Storage and only their download URLs
+ * stay in the note HTML, so text is never blocked by image size. Older notes
+ * may still hold base64 data URLs inline; those are uploaded on the next save.
+ * The base64 fallbacks below only apply when no storage bucket is configured.
  */
 
 export const ALLOWED_IMAGE_TYPES = [
@@ -83,6 +83,46 @@ export function canInsertImage(
 }
 
 export class NoteImageError extends Error {}
+
+const IMAGE_SRC_PATTERN = /<img\b[^>]*\bsrc\s*=\s*("([^"]*)"|'([^']*)')/gi;
+
+/**
+ * Data URL image sources inside note HTML. Plain http(s) and other sources
+ * are left alone; they are never re-uploaded.
+ */
+export function findDataImageSources(html: string): string[] {
+  const sources: string[] = [];
+  for (const match of html.matchAll(IMAGE_SRC_PATTERN)) {
+    const src = match[2] ?? match[3] ?? '';
+    if (isAllowedImageDataUrl(src)) {
+      sources.push(src);
+    }
+  }
+  return sources;
+}
+
+/**
+ * Replaces allowed data URL image sources with the given download URLs.
+ * Returns the HTML unchanged if there is nothing to replace, so callers can
+ * detect "no upload needed" without re-parsing.
+ */
+export function replaceImageSources(
+  html: string,
+  mapping: Map<string, string>
+): string {
+  if (mapping.size === 0) return html;
+
+  let replaced = false;
+  const next = html.replace(IMAGE_SRC_PATTERN, (tag, quoted, double, single) => {
+    const src = double ?? single ?? '';
+    const url = mapping.get(src);
+    if (!url) return tag;
+    replaced = true;
+    return tag.replace(src, url);
+  });
+
+  return replaced ? next : html;
+}
 
 function readFileAsDataUrl(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {

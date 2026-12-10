@@ -24,6 +24,7 @@ import {
   insertImageFiles,
   removeCompletedTasks,
 } from './tiptapCommands';
+import { getNoteStorage } from '@/lib/firebase';
 
 interface TipTapEditorProps {
   content?: string;

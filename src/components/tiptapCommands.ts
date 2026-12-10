@@ -7,14 +7,18 @@ import {
   imageHtmlByteSize,
   utf8ByteLength,
 } from '@/lib/noteImage';
+import { compressImageFileAsBlob } from '@/lib/noteStorage';
 
 const IMAGE_TOO_LARGE_MESSAGE =
   'Muistiinpano kasvaisi liian suureksi. Poista kuvia tai jaa sisältö useampaan muistiinpanoon.';
 
 /**
  * Compresses image files and inserts them as block images, either at `pos`
- * (drag and drop) or at the current selection. Files that fail validation or
- * would push the note past the size limit are skipped with a toast.
+ * (drag and drop) or at the current selection. With a storage bucket
+ * configured the images are local blob URLs until the first save uploads
+ * them; without a bucket they fall back to inline base64 data URLs. Files
+ * that fail validation or would push the note past the size limit are
+ * skipped with a toast.
  */
 export async function insertImageFiles(
   editor: Editor,
@@ -29,12 +33,20 @@ export async function insertImageFiles(
 
   for (const file of files) {
     try {
-      const src = await compressImageFile(file);
-      if (!canInsertImage(contentBytes, src)) {
-        tooLarge = true;
+      const blob = await compressImageFileAsBlob(file);
+      if (!blob) {
+        // No storage bucket: keep the old inline base64 behaviour.
+        const src = await compressImageFile(file);
+        if (!canInsertImage(contentBytes, src)) {
+          tooLarge = true;
+          continue;
+        }
+        contentBytes += imageHtmlByteSize(src);
+        sources.push(src);
         continue;
       }
-      contentBytes += imageHtmlByteSize(src);
+
+      const src = URL.createObjectURL(blob);
       sources.push(src);
     } catch (error) {
       console.error('Image insert failed:', error);
