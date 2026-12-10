@@ -31,6 +31,7 @@ import { NOTE_SECTIONS } from '@/lib/noteSections';
 import NoteEditor from './NoteEditor';
 import NoteCard from './NoteCard';
 import NotesSearchInput from './NotesSearchInput';
+import ConfirmDialog from './ConfirmDialog';
 import { toaster } from '@/components/ui/toaster-instance';
 
 interface NotesListProps {
@@ -75,6 +76,7 @@ export default function NotesList({
     searchQuery: '',
   });
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Note | null>(null);
   const preventCardClickRef = useRef(false);
   const { user } = useAuth();
   const { open: isOpen, onOpen, onClose } = useDisclosure();
@@ -152,6 +154,18 @@ export default function NotesList({
     setTimeout(() => {
       preventCardClickRef.current = false;
     }, 250);
+  };
+
+  /** NoteCardin valikko kutsuu tätä; poisto vaatii vielä vahvistuksen. */
+  const handleRequestDeleteNote = (noteId: string) => {
+    const note = state.notes.find(n => n.id === noteId);
+    if (!note) return;
+    setPendingDelete(note);
+  };
+
+  const handleConfirmDeleteNote = () => {
+    if (pendingDelete) handleDeleteNote(pendingDelete.id);
+    setPendingDelete(null);
   };
 
   const exportNotesToMarkdown = useCallback(() => {
@@ -250,7 +264,7 @@ export default function NotesList({
                 key={note.id}
                 note={note}
                 onEdit={handleEditNote}
-                onDelete={handleDeleteNote}
+                onDelete={handleRequestDeleteNote}
               />
             ))}
           </SimpleGrid>
@@ -264,6 +278,16 @@ export default function NotesList({
           isOpen={isOpen}
           onClose={onClose}
           defaultCategory={category === 'all' ? 'private' : category}
+        />
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          open
+          title="Poista muistiinpano?"
+          description="Muistiinpano poistetaan pysyvästi. Hanki ensin varmuuskopio, jos haluat tallentaa sen."
+          onClose={() => setPendingDelete(null)}
+          onConfirm={handleConfirmDeleteNote}
         />
       )}
     </>
