@@ -37,14 +37,18 @@ export default function ConfirmDialog({
       onOpenChange={e => {
         if (!e.open) onClose();
       }}
-      size={{ base: 'full', md: 'md' }}
+      size="md"
       placement="center"
       scrollBehavior="outside"
       motionPreset="slide-in-bottom"
     >
       <DialogContent
+        // Height follows content instead of filling the viewport: size="full"
+        // would set minH 100dvh on the content. Capped at the viewport so the
+        // positioner (which scrolls outside) can still reach long content.
         maxW={{ base: '100%', md: DESKTOP_DIALOG_MAX_W }}
         w="100%"
+        maxH="100dvh"
         borderRadius={{ base: 0, md: 'xl' }}
         shadow={{ base: 'none', md: 'xl' }}
         borderWidth={{ base: 0, md: '1px' }}
