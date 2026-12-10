@@ -15,8 +15,21 @@ import {
   updateNote,
   subscribeToNote,
   updateLastOpened,
+  createNoteWithId,
 } from '@/lib/firestore';
-import { MAX_SAVEABLE_NOTE_BYTES, noteByteSize } from '@/lib/noteImage';
+import {
+  MAX_SAVEABLE_NOTE_BYTES,
+  findBlobImageSources,
+  findDataImageSources,
+  noteByteSize,
+  replaceImageSources,
+} from '@/lib/noteImage';
+import {
+  compressImageFileAsBlob,
+  generateImageId,
+  uploadNoteImage,
+} from '@/lib/noteStorage';
+import { getNoteStorage } from '@/lib/firebase';
 
 const NOTE_TOO_LARGE_TOAST_ID = 'note-too-large';
 
@@ -196,6 +209,54 @@ export function useNoteEditor(
     };
   }, []);
 
+  /**
+   * Uploads every local image reference (blob URL for new images, base64 data
+   * URL for older notes) into Storage and returns the HTML whose `src` values
+   * point at download URLs. Throws when an upload fails so the caller skips
+   * the Firestore write. When no bucket is configured the content is returned
+   * as-is; blob URLs are not expected there because insertion falls back to
+   * base64 in that case.
+   */
+  const uploadLocalImages = useCallback(
+    async (content: string, noteId: string): Promise<string> => {
+      if (!getNoteStorage()) return content;
+
+      const dataUrls = findDataImageSources(content);
+      const blobUrls = findBlobImageSources(content);
+      if (dataUrls.length === 0 && blobUrls.length === 0) {
+        return content;
+      }
+
+      const mapping = new Map<string, string>();
+
+      for (const src of dataUrls) {
+        const blob = await dataUrlToBlob(src);
+        const url = await uploadNoteImage(
+          user!.uid,
+          noteId,
+          blob,
+          generateImageId()
+        );
+        mapping.set(src, url);
+      }
+
+      for (const src of blobUrls) {
+        const response = await fetch(src);
+        const blob = await response.blob();
+        const url = await uploadNoteImage(
+          user!.uid,
+          noteId,
+          blob,
+          generateImageId()
+        );
+        mapping.set(src, url);
+      }
+
+      return replaceImageSources(content, mapping);
+    },
+    [user]
+  );
+
   const autoSave = useCallback(
     async (
       forceTitle?: string,
@@ -221,6 +282,29 @@ export function useNoteEditor(
         content: currentContent,
         category: currentCategory,
       };
+
+      // New images are inserted as local blob URLs; they must be uploaded to
+      // Storage before the document is written, and the text size check only
+      // applies to the base64 fallback used when there is no bucket.
+      let savedContent = currentContent;
+      if (getNoteStorage() && currentContent.includes('src="blob:')) {
+        try {
+          savedContent = await uploadLocalImages(currentContent, state.currentNoteId ?? '');
+        } catch (error) {
+          console.error('Note image upload failed:', error);
+          dispatch({ type: 'SET_IS_SAVING', isSaving: false });
+          toaster.error({
+            title: 'Virhe',
+            description: 'Kuvan tallennus epäonnistui.',
+          });
+          return;
+        }
+      }
+
+      const contentBytes = noteByteSize({
+        ...noteFields,
+        content: savedContent,
+      });
 
       // Firestore rejects documents over 1 MiB; say so instead of a generic
       // save error. Changes stay unsaved until the note shrinks.

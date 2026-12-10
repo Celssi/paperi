@@ -49,6 +49,9 @@ export default function TipTapEditor({
   // options or every keystroke calls setOptions/setProps and sticky-shifts
   // the mobile keyboard (seen on Android Gboard; same path can hit iOS).
   const initialContentRef = useRef(content);
+  // Blob URL objects must be revoked once the editor content no longer
+  // references them, otherwise closing the editor leaks memory.
+  const pendingObjectUrlsRef = useRef<Set<string>>(new Set());
   const updateContentRef = useRef<(newContent: string) => boolean>(() => false);
   // Paste/drop handlers are created with the extensions, before the editor.
   const insertImagesRef = useRef<(files: File[], pos?: number) => void>(
@@ -104,7 +107,9 @@ export default function TipTapEditor({
       }),
       NoteImage.configure({
         inline: false,
-        allowBase64: true,
+        // Blob URLs are only used when a storage bucket is configured, so
+        // base64 stays rejected to keep pasted web content from hotlinking.
+        allowBase64: getNoteStorage() === null,
         HTMLAttributes: {
           class: 'note-image',
         },
