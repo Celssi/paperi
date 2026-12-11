@@ -25,6 +25,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
+import { deleteNoteImages } from '@/lib/noteStorage';
 import { extractPlainTextFromNoteHtml } from '@/lib/noteHtml';
 import { buildNotesMarkdownExport } from '@/lib/noteContent';
 import { NOTE_SECTIONS } from '@/lib/noteSections';
@@ -140,6 +141,12 @@ export default function NotesList({
     preventCardClickRef.current = true;
     try {
       await deleteNote(noteId);
+      // Storage images are cleaned up after the document is gone and without
+      // waiting: a hanging or failed listing must never delay the deletion the
+      // user already confirmed. deleteNoteImages logs and swallows errors.
+      if (user) {
+        void deleteNoteImages(user.uid, noteId);
+      }
       toaster.success({
         title: 'Onnistui',
         description: 'Muistiinpano poistettu onnistuneesti.',

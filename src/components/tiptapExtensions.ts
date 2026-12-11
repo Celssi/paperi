@@ -4,7 +4,10 @@ import Image from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
-import { isAllowedImageDataUrl } from '@/lib/noteImage';
+import {
+  isAllowedImageDataUrl,
+  isBlobImageSource,
+} from '@/lib/noteImage';
 
 /** Transaction meta set only when the user toggles a task box in view mode. */
 export const READ_ONLY_TOGGLE_META = 'paperiReadOnlyToggle';
@@ -117,20 +120,31 @@ export const MobileSafeTaskItem = TaskItem.extend({
 });
 
 /**
- * Block image stored as a base64 data URL inside the note HTML. Only raster
- * data URLs are parsed, so pasted web content cannot hotlink external images
- * and SVG never gets in. The `![alt](url)` input rule is disabled for the
- * same reason.
+ * Block image in the note HTML. New images are local blob URLs (or Storage
+ * download URLs once migrated); older notes may still hold base64 data URLs,
+ * which are parsed too. Any other source is rejected, so pasted web content
+ * cannot hotlink external images and SVG never gets in. The `![alt](url)`
+ * input rule is disabled for the same reason.
  */
 export const NoteImage = Image.extend({
   parseHTML() {
     return [
       {
         tag: 'img[src]',
-        getAttrs: element =>
-          isAllowedImageDataUrl((element as HTMLElement).getAttribute('src'))
-            ? null
-            : false,
+        getAttrs: element => {
+          const src = (element as HTMLElement).getAttribute('src');
+          if (!src) return false;
+          // Blob URLs look like `blob:https://origin/uuid`; only the scheme
+          // prefix is fixed, so match it alone (see isBlobImageSource).
+          if (
+            isBlobImageSource(src) ||
+            /^https?:\/\//i.test(src) ||
+            isAllowedImageDataUrl(src)
+          ) {
+            return null;
+          }
+          return false;
+        },
       },
     ];
   },

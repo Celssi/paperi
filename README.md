@@ -84,13 +84,12 @@ The security rules are configured to:
 
 ### Images in notes
 
-Images are stored inside the note's HTML as base64 data URLs, in the same Firestore document as the text, so no extra storage bucket or rules are needed. Because Firestore documents are limited to 1 MiB:
+Images are uploaded to Firebase Storage under `users/{uid}/notes/{noteId}/` (set `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`); the note HTML only keeps the returned download URLs. Deleting a note removes its images too. Without a storage bucket a new image is rejected and old notes' inline base64 images keep working. Because images live outside Firestore, the 1 MiB document limit mostly applies to text:
 
 - images are downscaled in the browser to at most 1600 px on the longest side and re-encoded as WebP (JPEG fallback), quality 0.8
 - only PNG, JPEG, WebP and GIF are accepted (no SVG)
-- a new image is refused if the note content would grow past ~900 kB, and saving is blocked with a message above ~1 MB
-
-A note typically fits a handful of photos. If notes need many or large images, move to Firebase Storage and keep only URLs in the HTML.
+- the image is uploaded only after every upload in a save succeeds, so a failed upload never writes half-replaced HTML
+- the base64 data-URL size limits (~900 kB content, ~1 MB save) remain only as a fallback for the no-bucket case
 
 ## Deployment
 

@@ -81,6 +81,24 @@ export const deleteNote = async (noteId: string) => {
   await deleteDoc(noteRef);
 };
 
+/**
+ * Creates a note document with a caller-chosen id, so images can be uploaded
+ * into `users/{uid}/notes/{noteId}/` before the document itself is written.
+ * Used by the editor's first save when the note has no id yet.
+ */
+export const createNoteWithId = async (
+  noteId: string,
+  noteData: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>
+) => {
+  const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
+  await setDoc(noteRef, {
+    ...noteData,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+  return noteId;
+};
+
 export const getUserNotes = (
   userId: string,
   category: NoteCategory | 'all' = 'all',

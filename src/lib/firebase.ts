@@ -1,6 +1,7 @@
 import { initializeApp } from 'firebase/app';
 import { getAuth, GoogleAuthProvider } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
+import { getStorage } from 'firebase/storage';
 
 // Keep in sync with firestore.rules when adding allowed users
 // Values from env vars - pass via .env (local) or Docker build args / Secret Manager (Cloud Run)
@@ -28,6 +29,17 @@ export const googleProvider = new GoogleAuthProvider();
 
 // Initialize Cloud Firestore and get a reference to the service
 export const db = getFirestore(app);
+
+// Firebase Storage for note images. Only initialized when a bucket is
+// configured; callers must handle the missing-bucket case.
+const storageBucket = process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET;
+
+export function getNoteStorage() {
+  if (!storageBucket) {
+    return null;
+  }
+  return getStorage(app);
+}
 
 // Allowed email addresses - keep in sync with firestore.rules
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS;

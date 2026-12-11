@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 
 /**
- * Syncs allowed emails from .env into firestore.rules isAllowedUser().
- * Run before `firebase deploy --only firestore:rules` when adding users.
+ * Syncs allowed emails from .env into the isAllowedUser() email lists of
+ * firestore.rules and storage.rules. Run before `firebase deploy` of the
+ * rules when adding users.
  *
  * Usage: node scripts/sync-firestore-rules.js
  */
@@ -11,7 +12,10 @@ const fs = require('fs');
 const path = require('path');
 
 const envPath = path.join(__dirname, '..', '.env');
-const rulesPath = path.join(__dirname, '..', 'firestore.rules');
+const ruleFiles = [
+  path.join(__dirname, '..', 'firestore.rules'),
+  path.join(__dirname, '..', 'storage.rules'),
+];
 
 try {
   const envContent = fs.readFileSync(envPath, 'utf8');
@@ -37,33 +41,35 @@ const allowedEmails = allowedEmailsEnv
   : ['lauri.mukkala.fi@gmail.com', 'henna.ahlqvist@gmail.com'];
 
 const emailsList = allowedEmails.map(e => `        '${e}'`).join(',\n');
-const nextBlock = `function isAllowedUser() {
-      return request.auth.token.email in [
-${emailsList}
-      ];
-    }`;
-
-const rules = fs.readFileSync(rulesPath, 'utf8');
 const emailListPattern =
   /function isAllowedUser\(\) \{\s*return request\.auth\.token\.email in \[[\s\S]*?\];\s*\}/;
 
-if (!rules.match(emailListPattern)) {
-  console.error('Could not find isAllowedUser() email list in firestore.rules');
-  process.exit(1);
-}
+for (const ruleFile of ruleFiles) {
+  const rules = fs.readFileSync(ruleFile, 'utf8');
+  const nextBlock = rules.replace(
+    emailListPattern,
+    match => match.replace(/in \[[\s\S]*?\];/, `in [\n${emailsList}\n      ];`)
+  );
 
-const updated = rules.replace(emailListPattern, nextBlock);
-if (updated === rules) {
+  if (!rules.match(emailListPattern)) {
+    console.error(
+      `Could not find isAllowedUser() email list in ${path.basename(ruleFile)}`
+    );
+    process.exit(1);
+  }
+
+  if (nextBlock === rules) {
+    console.log(
+      `${path.basename(ruleFile)} already has ${allowedEmails.length} allowed emails`
+    );
+    console.log('   Emails:', allowedEmails.join(', '));
+    continue;
+  }
+
+  fs.writeFileSync(ruleFile, nextBlock, 'utf8');
   console.log(
-    `firestore.rules already has ${allowedEmails.length} allowed emails`
+    `Updated ${path.basename(ruleFile)} with ${allowedEmails.length} allowed emails`
   );
   console.log('   Emails:', allowedEmails.join(', '));
-  process.exit(0);
 }
-
-fs.writeFileSync(rulesPath, updated, 'utf8');
-console.log(
-  `Updated firestore.rules with ${allowedEmails.length} allowed emails`
-);
-console.log('   Emails:', allowedEmails.join(', '));
-console.log('   Run: firebase deploy --only firestore:rules');
+console.log('   Run: firebase deploy --only firestore:rules,storage:rules');

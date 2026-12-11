@@ -4,11 +4,15 @@ import {
   MAX_IMAGE_DIMENSION,
   MAX_NOTE_CONTENT_BYTES,
   canInsertImage,
+  findBlobImageSources,
+  findDataImageSources,
   fitWithin,
   imageHtmlByteSize,
   isAllowedImageDataUrl,
   isAllowedImageType,
+  isBlobImageSource,
   noteByteSize,
+  replaceImageSources,
   utf8ByteLength,
 } from './noteImage.ts';
 
@@ -60,5 +64,69 @@ test('canInsertImage respects the note content limit', () => {
       MAX_NOTE_CONTENT_BYTES - imageHtmlByteSize(image) + 1,
       image
     )
+  );
+});
+
+test('findDataImageSources finds data URL images and skips plain URLs', () => {
+  const html =
+    '<p>a</p><img src="data:image/png;base64,iVBORw0KGgo=">' +
+    '<img src="https://example.com/b.png">' +
+    "<img src='data:image/webp;base64,UklGRg=='>" +
+    '<img src="data:image/svg+xml;base64,PHN2Zz4=">';
+  assert.deepEqual(findDataImageSources(html), [
+    'data:image/png;base64,iVBORw0KGgo=',
+    'data:image/webp;base64,UklGRg==',
+  ]);
+});
+
+test('isBlobImageSource accepts real blob:https URLs the parser must keep', () => {
+  // URL.createObjectURL produces blob:<origin>/<uuid> where the origin is a
+  // full URL — a scheme-only check is required, not a host-like pattern.
+  assert.ok(isBlobImageSource('blob:https://example.com/abc-123'));
+  assert.ok(
+    isBlobImageSource('blob:https://paperi.web.app/550e8400-e29b-41d4-a716')
+  );
+  assert.ok(isBlobImageSource('blob:http://localhost:3000/abc'));
+  assert.ok(!isBlobImageSource('https://example.com/b.png'));
+  assert.ok(!isBlobImageSource('data:image/png;base64,iVBORw0KGgo='));
+  assert.ok(!isBlobImageSource('blobbing:https://example.com/abc'));
+  assert.ok(!isBlobImageSource(''));
+  assert.ok(!isBlobImageSource(null));
+  assert.ok(!isBlobImageSource(undefined));
+});
+
+test('findBlobImageSources finds blob URLs only', () => {
+  const html =
+    '<img src="blob:https://example.com/abc">' +
+    '<img src="data:image/png;base64,iVBORw0KGgo=">' +
+    '<img src="https://example.com/b.png">';
+  assert.deepEqual(findBlobImageSources(html), [
+    'blob:https://example.com/abc',
+  ]);
+});
+
+test('replaceImageSources swaps data URL sources for download URLs', () => {
+  const dataA = 'data:image/png;base64,AAAA';
+  const dataB = 'data:image/webp;base64,BBBB';
+  const html = `<p>text</p><img src="${dataA}" alt="a"><img src="${dataB}"><img src="https://example.com/c.png">`;
+  const mapping = new Map<string, string>([
+    [dataA, 'https://firebasestorage.googleapis.com/o/a'],
+    [dataB, 'https://firebasestorage.googleapis.com/o/b'],
+  ]);
+  const next = replaceImageSources(html, mapping);
+  assert.ok(next.includes('https://firebasestorage.googleapis.com/o/a'));
+  assert.ok(next.includes('https://firebasestorage.googleapis.com/o/b'));
+  assert.ok(!next.includes(dataA));
+  assert.ok(!next.includes(dataB));
+  // Plain https sources are untouched.
+  assert.ok(next.includes('https://example.com/c.png'));
+});
+
+test('replaceImageSources returns the HTML unchanged when nothing matches', () => {
+  const html = '<img src="https://example.com/c.png">';
+  assert.equal(replaceImageSources(html, new Map()), html);
+  assert.equal(
+    replaceImageSources(html, new Map([['data:image/png;base64,AAA', 'x']])),
+    html
   );
 });
