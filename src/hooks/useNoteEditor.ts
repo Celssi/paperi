@@ -241,6 +241,8 @@ export function useNoteEditor(
           // uploadNoteImage accepts data URLs directly and preserves their
           // content type; no decoding round-trip is needed.
           const imageId = generateImageId();
+          // A failed upload must stop the rest so the note never stores a partial set of new URLs.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           const downloadUrl = await uploadNoteImage(
             user!.uid,
             noteId,
@@ -252,12 +254,17 @@ export function useNoteEditor(
         }
 
         for (const src of blobUrls) {
+          // Read one local blob at a time so a missing object aborts before later uploads start.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           const response = await fetch(src);
           if (!response.ok) {
             throw new Error(`Failed to read local image: ${response.status}`);
           }
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           const blob = await response.blob();
           const imageId = generateImageId();
+          // A failed upload must stop the rest so the note never stores a partial set of new URLs.
+          // react-doctor-disable-next-line react-doctor/async-await-in-loop
           const downloadUrl = await uploadNoteImage(
             user!.uid,
             noteId,
@@ -344,7 +351,10 @@ export function useNoteEditor(
       // save error. Changes stay unsaved until the note shrinks. With a
       // bucket configured images live in Storage, so the text itself stays
       // small and this limit only guards the no-bucket base64 fallback.
-      if (!getNoteStorage() && noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES) {
+      if (
+        !getNoteStorage() &&
+        noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES
+      ) {
         if (!toaster.isVisible(NOTE_TOO_LARGE_TOAST_ID)) {
           toaster.error({
             id: NOTE_TOO_LARGE_TOAST_ID,

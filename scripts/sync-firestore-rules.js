@@ -46,9 +46,8 @@ const emailListPattern =
 
 for (const ruleFile of ruleFiles) {
   const rules = fs.readFileSync(ruleFile, 'utf8');
-  const nextBlock = rules.replace(
-    emailListPattern,
-    match => match.replace(/in \[[\s\S]*?\];/, `in [\n${emailsList}\n      ];`)
+  const nextBlock = rules.replace(emailListPattern, match =>
+    match.replace(/in \[[\s\S]*?\];/, `in [\n${emailsList}\n      ];`)
   );
 
   if (!rules.match(emailListPattern)) {

@@ -141,13 +141,16 @@ export function replaceImageSources(
   if (mapping.size === 0) return html;
 
   let replaced = false;
-  const next = html.replace(IMAGE_SRC_PATTERN, (tag, quoted, double, single) => {
-    const src = double ?? single ?? '';
-    const url = mapping.get(src);
-    if (!url) return tag;
-    replaced = true;
-    return tag.replace(src, url);
-  });
+  const next = html.replace(
+    IMAGE_SRC_PATTERN,
+    (tag, quoted, double, single) => {
+      const src = double ?? single ?? '';
+      const url = mapping.get(src);
+      if (!url) return tag;
+      replaced = true;
+      return tag.replace(src, url);
+    }
+  );
 
   return replaced ? next : html;
 }
@@ -161,20 +164,21 @@ function readFileAsDataUrl(file: Blob): Promise<string> {
   });
 }
 
-function loadImage(file: Blob): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const url = URL.createObjectURL(file);
+async function loadImage(file: Blob): Promise<HTMLImageElement> {
+  // Revoked in the finally below, after the bitmap has loaded.
+  // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
+  const url = URL.createObjectURL(file);
+  try {
     const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(url);
-      resolve(img);
-    };
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new NoteImageError('Kuvaa ei voitu lukea.'));
-    };
-    img.src = url;
-  });
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new NoteImageError('Kuvaa ei voitu lukea.'));
+      img.src = url;
+    });
+    return img;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 function encodeCanvas(

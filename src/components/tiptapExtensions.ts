@@ -4,10 +4,7 @@ import Image from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
-import {
-  isAllowedImageDataUrl,
-  isBlobImageSource,
-} from '@/lib/noteImage';
+import { isAllowedImageDataUrl, isBlobImageSource } from '@/lib/noteImage';
 
 /** Transaction meta set only when the user toggles a task box in view mode. */
 export const READ_ONLY_TOGGLE_META = 'paperiReadOnlyToggle';

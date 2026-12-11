@@ -101,11 +101,11 @@ export async function deleteUploadedImages(
 
   await Promise.all(
     imageIds.map(imageId =>
-      deleteObject(ref(storage, `users/${uid}/notes/${noteId}/${imageId}`)).catch(
-        error => {
-          console.error('Orphaned image delete failed:', error);
-        }
-      )
+      deleteObject(
+        ref(storage, `users/${uid}/notes/${noteId}/${imageId}`)
+      ).catch(error => {
+        console.error('Orphaned image delete failed:', error);
+      })
     )
   );
 }
@@ -123,7 +123,9 @@ export async function deleteNoteImages(
   if (!storage) return;
 
   try {
-    const { items } = await listAll(ref(storage, `users/${uid}/notes/${noteId}`));
+    const { items } = await listAll(
+      ref(storage, `users/${uid}/notes/${noteId}`)
+    );
     await Promise.all(
       items.map(item =>
         deleteObject(item).catch(error => {

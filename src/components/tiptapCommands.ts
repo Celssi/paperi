@@ -27,31 +27,43 @@ export async function insertImageFiles(
 ) {
   if (files.length === 0) return;
 
+  const prepared = await Promise.all(
+    files.map(async file => {
+      try {
+        const blob = await compressImageFileAsBlob(file);
+        if (!blob) {
+          // No storage bucket configured: reject the image instead of silently
+          // storing base64 in the note document.
+          return { kind: 'unavailable' as const };
+        }
+        // TipTapEditor revokes this blob URL when the image leaves the document.
+        // react-doctor-disable-next-line react-doctor/no-create-object-url-without-revoke
+        return { kind: 'ok' as const, src: URL.createObjectURL(blob) };
+      } catch (error) {
+        return { kind: 'error' as const, error };
+      }
+    })
+  );
+
   const sources: string[] = [];
   let storageUnavailable = false;
-
-  for (const file of files) {
-    try {
-      const blob = await compressImageFileAsBlob(file);
-      if (!blob) {
-        // No storage bucket configured: reject the image instead of silently
-        // storing base64 in the note document.
-        storageUnavailable = true;
-        continue;
-      }
-
-      const src = URL.createObjectURL(blob);
-      sources.push(src);
-    } catch (error) {
-      console.error('Image insert failed:', error);
+  for (const item of prepared) {
+    if (item.kind === 'unavailable') {
+      storageUnavailable = true;
+      continue;
+    }
+    if (item.kind === 'error') {
+      console.error('Image insert failed:', item.error);
       toaster.error({
         title: 'Kuvan lisääminen epäonnistui',
         description:
-          error instanceof NoteImageError
-            ? error.message
+          item.error instanceof NoteImageError
+            ? item.error.message
             : 'Kuvaa ei voitu käsitellä.',
       });
+      continue;
     }
+    sources.push(item.src);
   }
 
   if (storageUnavailable) {

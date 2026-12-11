@@ -1,11 +1,11 @@
 'use client';
 
 import { Button, VStack } from '@chakra-ui/react';
+import { useColorMode } from '@/components/ui/color-mode';
 import {
   COLOR_MODE_OPTIONS,
-  useColorMode,
   type ColorModePreference,
-} from '@/components/ui/color-mode';
+} from '@/components/ui/colorModeOptions';
 import {
   MenuItemGroupLabel,
   MenuRadioItem,

@@ -177,12 +177,7 @@ export default function TipTapEditor({
   const addImages = useCallback(
     (files: File[], pos?: number) => {
       if (!editor) return;
-      void insertImageFiles(
-        editor,
-        files,
-        pos,
-        pendingObjectUrlsRef.current
-      );
+      void insertImageFiles(editor, files, pos, pendingObjectUrlsRef.current);
     },
     [editor]
   );
