@@ -1,23 +1,18 @@
 import type { Editor } from '@tiptap/react';
 import { toaster } from '@/components/ui/toaster-instance';
-import {
-  NoteImageError,
-  canInsertImage,
-  compressImageFile,
-  imageHtmlByteSize,
-  utf8ByteLength,
-} from '@/lib/noteImage';
+import { NoteImageError } from '@/lib/noteImage';
 import { compressImageFileAsBlob } from '@/lib/noteStorage';
 
-const IMAGE_TOO_LARGE_MESSAGE =
-  'Muistiinpano kasvaisi liian suureksi. Poista kuvia tai jaa sisältö useampaan muistiinpanoon.';
+const STORAGE_UNAVAILABLE_MESSAGE =
+  'Kuvavarasto ei ole käytössä. Kuvia ei voi lisätä.';
+const STORAGE_UNAVAILABLE_TOAST_ID = 'storage-unavailable';
 
 /**
  * Compresses image files and inserts them as block images, either at `pos`
  * (drag and drop) or at the current selection. With a storage bucket
  * configured the images are local blob URLs until the first save uploads
- * them; without a bucket they fall back to inline base64 data URLs. Files
- * that fail validation or would push the note past the size limit are
+ * them; without a bucket a new image is rejected with a toast — only older
+ * notes' base64 images may still live inline. Files that fail validation are
  * skipped with a toast.
  */
 export async function insertImageFiles(
@@ -28,21 +23,15 @@ export async function insertImageFiles(
   if (files.length === 0) return;
 
   const sources: string[] = [];
-  let contentBytes = utf8ByteLength(editor.getHTML());
-  let tooLarge = false;
+  let storageUnavailable = false;
 
   for (const file of files) {
     try {
       const blob = await compressImageFileAsBlob(file);
       if (!blob) {
-        // No storage bucket: keep the old inline base64 behaviour.
-        const src = await compressImageFile(file);
-        if (!canInsertImage(contentBytes, src)) {
-          tooLarge = true;
-          continue;
-        }
-        contentBytes += imageHtmlByteSize(src);
-        sources.push(src);
+        // No storage bucket configured: reject the image instead of silently
+        // storing base64 in the note document.
+        storageUnavailable = true;
         continue;
       }
 
@@ -60,11 +49,15 @@ export async function insertImageFiles(
     }
   }
 
-  if (tooLarge) {
-    toaster.error({
-      title: 'Kuva on liian suuri',
-      description: IMAGE_TOO_LARGE_MESSAGE,
-    });
+  if (storageUnavailable) {
+    if (!toaster.isVisible(STORAGE_UNAVAILABLE_TOAST_ID)) {
+      toaster.error({
+        id: STORAGE_UNAVAILABLE_TOAST_ID,
+        title: 'Kuvavarasto ei ole käytössä',
+        description: STORAGE_UNAVAILABLE_MESSAGE,
+      });
+    }
+    return;
   }
 
   if (sources.length === 0 || editor.isDestroyed || !editor.isEditable) {

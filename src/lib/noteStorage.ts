@@ -43,8 +43,8 @@ function contentTypeOf(image: Blob | string): string {
 
 /**
  * Validates and compresses an image file into a Blob ready for upload, or
- * returns null when no storage bucket is configured so the caller can fall
- * back to the inline base64 pipeline.
+ * returns null when no storage bucket is configured so the caller can reject
+ * the image instead of storing base64 inline.
  */
 export async function compressImageFileAsBlob(
   file: File
@@ -52,6 +52,9 @@ export async function compressImageFileAsBlob(
   if (!getNoteStorage()) return null;
   const dataUrl = await compressImageFile(file);
   const response = await fetch(dataUrl);
+  if (!response.ok) {
+    throw new Error(`Failed to read compressed image: ${response.status}`);
+  }
   return response.blob();
 }
 

@@ -25,6 +25,7 @@ import {
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
+import { deleteNoteImages } from '@/lib/noteStorage';
 import { extractPlainTextFromNoteHtml } from '@/lib/noteHtml';
 import { buildNotesMarkdownExport } from '@/lib/noteContent';
 import { NOTE_SECTIONS } from '@/lib/noteSections';
@@ -138,6 +139,11 @@ export default function NotesList({
 
   const handleDeleteNote = async (noteId: string) => {
     preventCardClickRef.current = true;
+    // Storage images are cleaned up first, but a failure there must never
+    // block the note deletion: deleteNoteImages logs and swallows errors.
+    if (user) {
+      await deleteNoteImages(user.uid, noteId);
+    }
     try {
       await deleteNote(noteId);
       toaster.success({

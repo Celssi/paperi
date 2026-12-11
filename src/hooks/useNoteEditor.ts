@@ -24,11 +24,7 @@ import {
   noteByteSize,
   replaceImageSources,
 } from '@/lib/noteImage';
-import {
-  compressImageFileAsBlob,
-  generateImageId,
-  uploadNoteImage,
-} from '@/lib/noteStorage';
+import { generateImageId, uploadNoteImage } from '@/lib/noteStorage';
 import { getNoteStorage } from '@/lib/firebase';
 
 const NOTE_TOO_LARGE_TOAST_ID = 'note-too-large';
@@ -210,12 +206,13 @@ export function useNoteEditor(
   }, []);
 
   /**
-   * Uploads every local image reference (blob URL for new images, base64 data
-   * URL for older notes) into Storage and returns the HTML whose `src` values
-   * point at download URLs. Throws when an upload fails so the caller skips
-   * the Firestore write. When no bucket is configured the content is returned
-   * as-is; blob URLs are not expected there because insertion falls back to
-   * base64 in that case.
+   * Uploads every local image reference (blob URL for a newly inserted image,
+   * base64 data URL for older notes) into Storage and returns the HTML whose
+   * `src` values point at download URLs. Plain http(s) sources are never
+   * re-uploaded. Throws when an upload fails so the caller skips the Firestore
+   * write, and the mapping is only applied after every upload resolved — a
+   * failed upload never writes half-replaced HTML. When no bucket is
+   * configured the content is returned as-is.
    */
   const uploadLocalImages = useCallback(
     async (content: string, noteId: string): Promise<string> => {
@@ -229,12 +226,15 @@ export function useNoteEditor(
 
       const mapping = new Map<string, string>();
 
+      // Upload sequentially: the first failure must abort before any mapping
+      // is applied, so a failed upload never writes half-replaced HTML.
       for (const src of dataUrls) {
-        const blob = await dataUrlToBlob(src);
+        // uploadNoteImage accepts data URLs directly and preserves their
+        // content type; no decoding round-trip is needed.
         const url = await uploadNoteImage(
           user!.uid,
           noteId,
-          blob,
+          src,
           generateImageId()
         );
         mapping.set(src, url);
@@ -242,6 +242,9 @@ export function useNoteEditor(
 
       for (const src of blobUrls) {
         const response = await fetch(src);
+        if (!response.ok) {
+          throw new Error(`Failed to read local image: ${response.status}`);
+        }
         const blob = await response.blob();
         const url = await uploadNoteImage(
           user!.uid,
@@ -283,32 +286,46 @@ export function useNoteEditor(
         category: currentCategory,
       };
 
-      // New images are inserted as local blob URLs; they must be uploaded to
-      // Storage before the document is written, and the text size check only
-      // applies to the base64 fallback used when there is no bucket.
+      // New images are inserted as local blob URLs and older notes may still
+      // hold base64 data URLs; both are uploaded to Storage before the
+      // document is written. A failed upload must not write the document.
       let savedContent = currentContent;
-      if (getNoteStorage() && currentContent.includes('src="blob:')) {
-        try {
-          savedContent = await uploadLocalImages(currentContent, state.currentNoteId ?? '');
-        } catch (error) {
-          console.error('Note image upload failed:', error);
-          dispatch({ type: 'SET_IS_SAVING', isSaving: false });
-          toaster.error({
-            title: 'Virhe',
-            description: 'Kuvan tallennus epäonnistui.',
-          });
-          return;
+      let newNoteIdForUpload: string | null = null;
+      if (getNoteStorage()) {
+        const hasLocalImages =
+          findDataImageSources(currentContent).length > 0 ||
+          findBlobImageSources(currentContent).length > 0;
+        if (hasLocalImages) {
+          // A note without an id yet needs one before its images can be
+          // uploaded, because the Storage path is per note. The id is chosen
+          // here and reused for the first document write below, so no document
+          // is written until every upload has succeeded.
+          const noteIdForUpload = state.currentNoteId ?? generateImageId();
+          try {
+            savedContent = await uploadLocalImages(
+              currentContent,
+              noteIdForUpload
+            );
+            if (!state.currentNoteId) {
+              newNoteIdForUpload = noteIdForUpload;
+            }
+          } catch (error) {
+            console.error('Note image upload failed:', error);
+            dispatch({ type: 'SET_IS_SAVING', isSaving: false });
+            toaster.error({
+              title: 'Virhe',
+              description: 'Kuvan tallennus epäonnistui.',
+            });
+            return;
+          }
         }
       }
 
-      const contentBytes = noteByteSize({
-        ...noteFields,
-        content: savedContent,
-      });
-
       // Firestore rejects documents over 1 MiB; say so instead of a generic
-      // save error. Changes stay unsaved until the note shrinks.
-      if (noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES) {
+      // save error. Changes stay unsaved until the note shrinks. With a
+      // bucket configured images live in Storage, so the text itself stays
+      // small and this limit only guards the no-bucket base64 fallback.
+      if (!getNoteStorage() && noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES) {
         if (!toaster.isVisible(NOTE_TOO_LARGE_TOAST_ID)) {
           toaster.error({
             id: NOTE_TOO_LARGE_TOAST_ID,
@@ -322,8 +339,21 @@ export function useNoteEditor(
 
       dispatch({ type: 'SET_IS_SAVING', isSaving: true });
       try {
-        if (state.currentNoteId) {
-          await updateNote(state.currentNoteId, noteFields);
+        const writeNoteId = state.currentNoteId ?? newNoteIdForUpload;
+        if (newNoteIdForUpload) {
+          // First save of a note that had images: create it with the id its
+          // images were uploaded under, so their paths stay valid.
+          await createNoteWithId(newNoteIdForUpload, {
+            ...noteFields,
+            content: savedContent,
+            createdBy: user.uid,
+          });
+          dispatch({ type: 'SET_CURRENT_NOTE_ID', id: newNoteIdForUpload });
+        } else if (writeNoteId) {
+          await updateNote(writeNoteId, {
+            ...noteFields,
+            content: savedContent,
+          });
         } else {
           const newNoteId = await createNote({
             ...noteFields,
@@ -354,7 +384,7 @@ export function useNoteEditor(
         }
       }
     },
-    [user, state]
+    [user, state, uploadLocalImages]
   );
 
   const enterEditMode = useCallback(() => {

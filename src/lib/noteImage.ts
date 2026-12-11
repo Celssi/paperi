@@ -101,6 +101,24 @@ export function findDataImageSources(html: string): string[] {
   return sources;
 }
 
+const BLOB_URL_PATTERN = /^blob:/i;
+
+/**
+ * Local blob URLs in note HTML. They only exist while the editor is open (an
+ * image inserted before the first Storage upload); they are never persisted
+ * as-is and must never reach Firestore.
+ */
+export function findBlobImageSources(html: string): string[] {
+  const sources: string[] = [];
+  for (const match of html.matchAll(IMAGE_SRC_PATTERN)) {
+    const src = match[2] ?? match[3] ?? '';
+    if (src && BLOB_URL_PATTERN.test(src)) {
+      sources.push(src);
+    }
+  }
+  return sources;
+}
+
 /**
  * Replaces allowed data URL image sources with the given download URLs.
  * Returns the HTML unchanged if there is nothing to replace, so callers can
