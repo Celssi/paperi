@@ -25,6 +25,7 @@ import {
   removeCompletedTasks,
 } from './tiptapCommands';
 import { getNoteStorage } from '@/lib/firebase';
+import { findBlobImageSources } from '@/lib/noteImage';
 
 interface TipTapEditorProps {
   content?: string;
@@ -176,7 +177,12 @@ export default function TipTapEditor({
   const addImages = useCallback(
     (files: File[], pos?: number) => {
       if (!editor) return;
-      void insertImageFiles(editor, files, pos);
+      void insertImageFiles(
+        editor,
+        files,
+        pos,
+        pendingObjectUrlsRef.current
+      );
     },
     [editor]
   );
@@ -184,6 +190,41 @@ export default function TipTapEditor({
   useLayoutEffect(() => {
     insertImagesRef.current = addImages;
   }, [addImages]);
+
+  // Release blob URLs the document no longer references. Blob URLs keep the
+  // image bytes in memory (and, for an unsaved insert, in Storage terms are
+  // pure waste), so every dropped image URL is revoked right after the
+  // change that removed it.
+  useLayoutEffect(() => {
+    if (!editor) return;
+
+    const pending = pendingObjectUrlsRef.current;
+
+    const releaseUnusedBlobUrls = () => {
+      if (pending.size === 0) return;
+      const inDocument = new Set(findBlobImageSources(editor.getHTML()));
+      for (const src of pending) {
+        if (!inDocument.has(src)) {
+          URL.revokeObjectURL(src);
+          pending.delete(src);
+        }
+      }
+    };
+
+    editor.on('update', releaseUnusedBlobUrls);
+    editor.on('selectionUpdate', releaseUnusedBlobUrls);
+
+    return () => {
+      editor.off('update', releaseUnusedBlobUrls);
+      editor.off('selectionUpdate', releaseUnusedBlobUrls);
+      // The editor's document is going away with it: anything still
+      // referenced by it would otherwise leak its image bytes.
+      for (const src of pending) {
+        URL.revokeObjectURL(src);
+      }
+      pending.clear();
+    };
+  }, [editor]);
 
   const clearCompletedTasks = useCallback(() => {
     if (!editor) return;

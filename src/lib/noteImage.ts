@@ -104,6 +104,16 @@ export function findDataImageSources(html: string): string[] {
 const BLOB_URL_PATTERN = /^blob:/i;
 
 /**
+ * True for local blob URLs created by `URL.createObjectURL`. Their real form
+ * is `blob:<origin>/<uuid>`, and the origin itself is a full URL (`https://…`),
+ * so only the scheme prefix may be tested — the editor parser relies on this
+ * to keep freshly inserted images.
+ */
+export function isBlobImageSource(src: string | null | undefined): boolean {
+  return typeof src === 'string' && BLOB_URL_PATTERN.test(src);
+}
+
+/**
  * Local blob URLs in note HTML. They only exist while the editor is open (an
  * image inserted before the first Storage upload); they are never persisted
  * as-is and must never reach Firestore.
@@ -112,7 +122,7 @@ export function findBlobImageSources(html: string): string[] {
   const sources: string[] = [];
   for (const match of html.matchAll(IMAGE_SRC_PATTERN)) {
     const src = match[2] ?? match[3] ?? '';
-    if (src && BLOB_URL_PATTERN.test(src)) {
+    if (isBlobImageSource(src)) {
       sources.push(src);
     }
   }

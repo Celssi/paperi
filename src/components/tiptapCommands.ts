@@ -14,11 +14,16 @@ const STORAGE_UNAVAILABLE_TOAST_ID = 'storage-unavailable';
  * them; without a bucket a new image is rejected with a toast — only older
  * notes' base64 images may still live inline. Files that fail validation are
  * skipped with a toast.
+ *
+ * `pendingObjectUrls` tracks the created blob URLs so the editor can revoke
+ * the ones its document no longer references (node removed, or upload failed
+ * and the content was never saved).
  */
 export async function insertImageFiles(
   editor: Editor,
   files: File[],
-  pos?: number
+  pos?: number,
+  pendingObjectUrls?: Set<string>
 ) {
   if (files.length === 0) return;
 
@@ -70,6 +75,9 @@ export async function insertImageFiles(
   } else {
     const at = Math.min(Math.max(0, pos), editor.state.doc.content.size);
     editor.chain().focus().insertContentAt(at, nodes).run();
+  }
+  for (const src of sources) {
+    pendingObjectUrls?.add(src);
   }
 }
 

@@ -4,7 +4,10 @@ import Image from '@tiptap/extension-image';
 import { Plugin, PluginKey } from '@tiptap/pm/state';
 import { Node } from '@tiptap/pm/model';
 import type { EditorView } from '@tiptap/pm/view';
-import { isAllowedImageDataUrl } from '@/lib/noteImage';
+import {
+  isAllowedImageDataUrl,
+  isBlobImageSource,
+} from '@/lib/noteImage';
 
 /** Transaction meta set only when the user toggles a task box in view mode. */
 export const READ_ONLY_TOGGLE_META = 'paperiReadOnlyToggle';
@@ -131,9 +134,15 @@ export const NoteImage = Image.extend({
         getAttrs: element => {
           const src = (element as HTMLElement).getAttribute('src');
           if (!src) return false;
-          const isBlob = /^blob:[a-z0-9][a-z0-9.-]*\/[^/]*$/i.test(src);
-          const isHttp = /^https?:\/\//i.test(src);
-          if (isBlob || isHttp || isAllowedImageDataUrl(src)) return null;
+          // Blob URLs look like `blob:https://origin/uuid`; only the scheme
+          // prefix is fixed, so match it alone (see isBlobImageSource).
+          if (
+            isBlobImageSource(src) ||
+            /^https?:\/\//i.test(src) ||
+            isAllowedImageDataUrl(src)
+          ) {
+            return null;
+          }
           return false;
         },
       },

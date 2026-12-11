@@ -24,7 +24,11 @@ import {
   noteByteSize,
   replaceImageSources,
 } from '@/lib/noteImage';
-import { generateImageId, uploadNoteImage } from '@/lib/noteStorage';
+import {
+  generateImageId,
+  deleteUploadedImages,
+  uploadNoteImage,
+} from '@/lib/noteStorage';
 import { getNoteStorage } from '@/lib/firebase';
 
 const NOTE_TOO_LARGE_TOAST_ID = 'note-too-large';
@@ -213,6 +217,9 @@ export function useNoteEditor(
    * write, and the mapping is only applied after every upload resolved — a
    * failed upload never writes half-replaced HTML. When no bucket is
    * configured the content is returned as-is.
+   *
+   * On failure the objects written before the error are deleted, so a retry
+   * (which picks fresh image ids) does not leave orphans in Storage.
    */
   const uploadLocalImages = useCallback(
     async (content: string, noteId: string): Promise<string> => {
@@ -225,34 +232,46 @@ export function useNoteEditor(
       }
 
       const mapping = new Map<string, string>();
+      const uploadedImageIds: string[] = [];
 
-      // Upload sequentially: the first failure must abort before any mapping
-      // is applied, so a failed upload never writes half-replaced HTML.
-      for (const src of dataUrls) {
-        // uploadNoteImage accepts data URLs directly and preserves their
-        // content type; no decoding round-trip is needed.
-        const url = await uploadNoteImage(
-          user!.uid,
-          noteId,
-          src,
-          generateImageId()
-        );
-        mapping.set(src, url);
-      }
-
-      for (const src of blobUrls) {
-        const response = await fetch(src);
-        if (!response.ok) {
-          throw new Error(`Failed to read local image: ${response.status}`);
+      try {
+        // Upload sequentially: the first failure must abort before any mapping
+        // is applied, so a failed upload never writes half-replaced HTML.
+        for (const src of dataUrls) {
+          // uploadNoteImage accepts data URLs directly and preserves their
+          // content type; no decoding round-trip is needed.
+          const imageId = generateImageId();
+          const downloadUrl = await uploadNoteImage(
+            user!.uid,
+            noteId,
+            src,
+            imageId
+          );
+          mapping.set(src, downloadUrl);
+          uploadedImageIds.push(imageId);
         }
-        const blob = await response.blob();
-        const url = await uploadNoteImage(
-          user!.uid,
-          noteId,
-          blob,
-          generateImageId()
-        );
-        mapping.set(src, url);
+
+        for (const src of blobUrls) {
+          const response = await fetch(src);
+          if (!response.ok) {
+            throw new Error(`Failed to read local image: ${response.status}`);
+          }
+          const blob = await response.blob();
+          const imageId = generateImageId();
+          const downloadUrl = await uploadNoteImage(
+            user!.uid,
+            noteId,
+            blob,
+            imageId
+          );
+          mapping.set(src, downloadUrl);
+          uploadedImageIds.push(imageId);
+        }
+      } catch (error) {
+        // Best effort: deleteUploadedImages logs and swallows per-object
+        // errors, so the cleanup itself can never mask the upload failure.
+        await deleteUploadedImages(user!.uid, noteId, uploadedImageIds);
+        throw error;
       }
 
       return replaceImageSources(content, mapping);

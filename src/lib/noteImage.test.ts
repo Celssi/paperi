@@ -10,6 +10,7 @@ import {
   imageHtmlByteSize,
   isAllowedImageDataUrl,
   isAllowedImageType,
+  isBlobImageSource,
   noteByteSize,
   replaceImageSources,
   utf8ByteLength,
@@ -76,6 +77,22 @@ test('findDataImageSources finds data URL images and skips plain URLs', () => {
     'data:image/png;base64,iVBORw0KGgo=',
     'data:image/webp;base64,UklGRg==',
   ]);
+});
+
+test('isBlobImageSource accepts real blob:https URLs the parser must keep', () => {
+  // URL.createObjectURL produces blob:<origin>/<uuid> where the origin is a
+  // full URL — a scheme-only check is required, not a host-like pattern.
+  assert.ok(isBlobImageSource('blob:https://example.com/abc-123'));
+  assert.ok(
+    isBlobImageSource('blob:https://paperi.web.app/550e8400-e29b-41d4-a716')
+  );
+  assert.ok(isBlobImageSource('blob:http://localhost:3000/abc'));
+  assert.ok(!isBlobImageSource('https://example.com/b.png'));
+  assert.ok(!isBlobImageSource('data:image/png;base64,iVBORw0KGgo='));
+  assert.ok(!isBlobImageSource('blobbing:https://example.com/abc'));
+  assert.ok(!isBlobImageSource(''));
+  assert.ok(!isBlobImageSource(null));
+  assert.ok(!isBlobImageSource(undefined));
 });
 
 test('findBlobImageSources finds blob URLs only', () => {

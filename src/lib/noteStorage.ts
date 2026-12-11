@@ -86,6 +86,31 @@ export async function uploadNoteImage(
 }
 
 /**
+ * Best-effort cleanup of objects written during a failed multi-image upload:
+ * each delete error is logged and swallowed so one bad reference can never
+ * fail the whole cleanup.
+ */
+export async function deleteUploadedImages(
+  uid: string,
+  noteId: string,
+  imageIds: string[]
+): Promise<void> {
+  if (imageIds.length === 0) return;
+  const storage = getNoteStorage();
+  if (!storage) return;
+
+  await Promise.all(
+    imageIds.map(imageId =>
+      deleteObject(ref(storage, `users/${uid}/notes/${noteId}/${imageId}`)).catch(
+        error => {
+          console.error('Orphaned image delete failed:', error);
+        }
+      )
+    )
+  );
+}
+
+/**
  * Removes every object under `users/{uid}/notes/{noteId}/`. A failed listing
  * or individual delete is logged but never blocks the caller, so note
  * deletion can still complete.

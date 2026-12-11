@@ -139,13 +139,14 @@ export default function NotesList({
 
   const handleDeleteNote = async (noteId: string) => {
     preventCardClickRef.current = true;
-    // Storage images are cleaned up first, but a failure there must never
-    // block the note deletion: deleteNoteImages logs and swallows errors.
-    if (user) {
-      await deleteNoteImages(user.uid, noteId);
-    }
     try {
       await deleteNote(noteId);
+      // Storage images are cleaned up after the document is gone and without
+      // waiting: a hanging or failed listing must never delay the deletion the
+      // user already confirmed. deleteNoteImages logs and swallows errors.
+      if (user) {
+        void deleteNoteImages(user.uid, noteId);
+      }
       toaster.success({
         title: 'Onnistui',
         description: 'Muistiinpano poistettu onnistuneesti.',
