@@ -15,6 +15,69 @@ export function extractPlainTextFromNoteHtml(html: string): string {
 }
 
 /**
+ * Plain-text excerpt cap for note cards.
+ */
+const EXCERPT_MAX_LENGTH = 180;
+
+/**
+ * Plain-text excerpt for note cards (≤ 180 chars, single-spaced).
+ * DOM-free on purpose: the Node test runner has no DOMParser, and this runs
+ * for every visible card. Tags and images are dropped, entities are decoded,
+ * and all whitespace collapses to single spaces. Empty or whitespace-only
+ * notes return ''.
+ */
+const HTML_ENTITIES: Record<string, string> = {
+  amp: '&',
+  lt: '<',
+  gt: '>',
+  quot: '"',
+  apos: "'",
+  nbsp: ' ',
+  ensp: ' ',
+  emsp: ' ',
+  thinsp: ' ',
+  hellip: '…',
+  mdash: '—',
+  ndash: '–',
+  laquo: '«',
+  raquo: '»',
+  bull: '•',
+  middot: '·',
+  copy: '©',
+  reg: '®',
+  trade: '™',
+  deg: '°',
+  times: '×',
+  divide: '÷',
+  frac12: '½',
+  larr: '←',
+  rarr: '→',
+  uarr: '↑',
+  darr: '↓',
+  harr: '↔',
+  check: '✓',
+  star: '★',
+};
+
+export function noteExcerpt(html: string): string {
+  const decoded = (html || '')
+    .replace(/<[^>]*>/g, ' ')
+    .replace(
+      /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z][a-zA-Z0-9]*));/g,
+      (_match, numeric, hex, named) => {
+        if (numeric) return String.fromCodePoint(Number(numeric));
+        if (hex) return String.fromCodePoint(parseInt(hex, 16));
+        const known = HTML_ENTITIES[named.toLowerCase()];
+        return known ?? ' ';
+      }
+    );
+
+  return decoded.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_MAX_LENGTH);
+}
+
+export const NOTE_EXCERPT_MAX_LENGTH = EXCERPT_MAX_LENGTH;
+
+/**
  * Best-effort HTML → Markdown for export (TipTap output).
  */
 export function convertNoteHtmlToMarkdown(html: string): string {
