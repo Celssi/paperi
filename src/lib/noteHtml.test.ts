@@ -55,6 +55,21 @@ test('noteExcerpt is capped at 180 characters', () => {
   assert.equal(excerpt, 'a'.repeat(180));
 });
 
+test('noteExcerpt survives out-of-range and control numeric entities', () => {
+  // Note content is user-controllable, so a bogus entity must not throw and
+  // crash the whole notes list render.
+  assert.equal(noteExcerpt('<p>&#99999999;</p>'), '');
+  assert.equal(noteExcerpt('<p>&#x110000;</p>'), '');
+  assert.equal(noteExcerpt('<p>&#x110000000;</p>'), '');
+  assert.equal(noteExcerpt('<p>a&#0;b</p>'), 'a b');
+  assert.equal(noteExcerpt('<p>a&#7;b</p>'), 'a b');
+  assert.equal(noteExcerpt('<p>&#xD800;</p>'), '');
+  // Valid code points still decode, including emoji.
+  assert.equal(noteExcerpt('<p>&#128512;</p>'), '😀');
+  assert.equal(noteExcerpt('<p>&#x1F600;</p>'), '😀');
+  assert.equal(noteExcerpt('<p>a&#xE4;b</p>'), 'aäb');
+});
+
 test('noteExcerpt returns an empty string for empty input', () => {
   assert.equal(noteExcerpt(''), '');
   assert.equal(noteExcerpt('<p></p>'), '');

@@ -59,14 +59,35 @@ const HTML_ENTITIES: Record<string, string> = {
   star: '★',
 };
 
+/**
+ * Numeric HTML entities must never throw: note content is user-controllable,
+ * so an out-of-range value (&#99999999;, &#x110000;) would crash the whole
+ * notes list render. Control characters (including the NUL that &#0;
+ * produces) and lone surrogates carry no readable text either, so anything
+ * outside printable characters becomes a space.
+ */
+function decodeNumericEntity(raw: string): string {
+  const isHex = raw[0] === 'x' || raw[0] === 'X';
+  const code = isHex ? parseInt(raw.slice(1), 16) : Number(raw);
+  if (!Number.isSafeInteger(code) || code <= 0 || code > 0x10ffff) return ' ';
+  const char = String.fromCodePoint(code);
+  const printable =
+    code < 0x7f
+      ? code >= 0x20 && code !== 0x7f
+      : // Drop surrogates and other unassigned/control planes; keep letters,
+        // digits, punctuation and symbols.
+        !/[\p{Cc}\p{Cs}\p{Cf}\p{Co}\p{Cn}]/u.test(char);
+  return printable ? char : ' ';
+}
+
 export function noteExcerpt(html: string): string {
   const decoded = (html || '')
     .replace(/<[^>]*>/g, ' ')
     .replace(
-      /&(?:#(\d+)|#[xX]([0-9a-fA-F]+)|([a-zA-Z][a-zA-Z0-9]*));/g,
-      (_match, numeric, hex, named) => {
-        if (numeric) return String.fromCodePoint(Number(numeric));
-        if (hex) return String.fromCodePoint(parseInt(hex, 16));
+      /&(?:#([xX][0-9a-fA-F]+)|#(\d+)|([a-zA-Z][a-zA-Z0-9]*));/g,
+      (_match, hex, numeric, named) => {
+        if (hex) return decodeNumericEntity(hex);
+        if (numeric) return decodeNumericEntity(numeric);
         const known = HTML_ENTITIES[named.toLowerCase()];
         return known ?? ' ';
       }
