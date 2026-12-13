@@ -14,7 +14,6 @@ import { MoreHorizontal, Edit, Trash2 } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { fi } from 'date-fns/locale';
 import { Note } from '@/types';
-import { noteExcerpt } from '@/lib/noteHtml';
 import { NoteCategoryTag } from './NoteCategoryTag';
 import {
   MenuRoot,
@@ -31,7 +30,6 @@ interface NoteCardProps {
 
 export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
   const title = note.title || 'Nimetön';
-  const excerpt = noteExcerpt(note.content);
   return (
     <CardRoot
       size="sm"
@@ -144,18 +142,6 @@ export default function NoteCard({ note, onEdit, onDelete }: NoteCardProps) {
         </Flex>
       </CardHeader>
       <CardBody pt={0}>
-        {excerpt ? (
-          <Text
-            fontSize="sm"
-            color="fg.muted"
-            fontWeight="normal"
-            mt={1}
-            minW="0"
-            lineClamp="3"
-          >
-            {excerpt}
-          </Text>
-        ) : null}
         <Text fontSize="xs" color="fg.ink">
           {noteTimestampLabel(note)}
         </Text>

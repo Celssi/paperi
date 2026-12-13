@@ -1,102 +1,11 @@
 /**
  * Parses note HTML into an inert document. Unlike innerHTML on a live element,
- * DOMParser does not load or decode `<img>` sources, which matters now that
- * notes can embed large base64 images and search runs on every keystroke.
+ * DOMParser does not load or decode `<img>` sources, which matters because
+ * notes can embed large base64 images.
  */
 function parseNoteHtml(html: string): HTMLElement {
   return new DOMParser().parseFromString(html, 'text/html').body;
 }
-
-/**
- * Plain text from note HTML (e.g. for search).
- */
-export function extractPlainTextFromNoteHtml(html: string): string {
-  return parseNoteHtml(html).textContent || '';
-}
-
-/**
- * Plain-text excerpt cap for note cards.
- */
-const EXCERPT_MAX_LENGTH = 180;
-
-/**
- * Plain-text excerpt for note cards (≤ 180 chars, single-spaced).
- * DOM-free on purpose: the Node test runner has no DOMParser, and this runs
- * for every visible card. Tags and images are dropped, entities are decoded,
- * and all whitespace collapses to single spaces. Empty or whitespace-only
- * notes return ''.
- */
-const HTML_ENTITIES: Record<string, string> = {
-  amp: '&',
-  lt: '<',
-  gt: '>',
-  quot: '"',
-  apos: "'",
-  nbsp: ' ',
-  ensp: ' ',
-  emsp: ' ',
-  thinsp: ' ',
-  hellip: '…',
-  mdash: '—',
-  ndash: '–',
-  laquo: '«',
-  raquo: '»',
-  bull: '•',
-  middot: '·',
-  copy: '©',
-  reg: '®',
-  trade: '™',
-  deg: '°',
-  times: '×',
-  divide: '÷',
-  frac12: '½',
-  larr: '←',
-  rarr: '→',
-  uarr: '↑',
-  darr: '↓',
-  harr: '↔',
-  check: '✓',
-  star: '★',
-};
-
-/**
- * Numeric HTML entities must never throw: note content is user-controllable,
- * so an out-of-range value (&#99999999;, &#x110000;) would crash the whole
- * notes list render. Control characters (including the NUL that &#0;
- * produces) and lone surrogates carry no readable text either, so anything
- * outside printable characters becomes a space.
- */
-function decodeNumericEntity(raw: string): string {
-  const isHex = raw[0] === 'x' || raw[0] === 'X';
-  const code = isHex ? parseInt(raw.slice(1), 16) : Number(raw);
-  if (!Number.isSafeInteger(code) || code <= 0 || code > 0x10ffff) return ' ';
-  const char = String.fromCodePoint(code);
-  const printable =
-    code < 0x7f
-      ? code >= 0x20 && code !== 0x7f
-      : // Drop surrogates and other unassigned/control planes; keep letters,
-        // digits, punctuation and symbols.
-        !/[\p{Cc}\p{Cs}\p{Cf}\p{Co}\p{Cn}]/u.test(char);
-  return printable ? char : ' ';
-}
-
-export function noteExcerpt(html: string): string {
-  const decoded = (html || '')
-    .replace(/<[^>]*>/g, ' ')
-    .replace(
-      /&(?:#([xX][0-9a-fA-F]+)|#(\d+)|([a-zA-Z][a-zA-Z0-9]*));/g,
-      (_match, hex, numeric, named) => {
-        if (hex) return decodeNumericEntity(hex);
-        if (numeric) return decodeNumericEntity(numeric);
-        const known = HTML_ENTITIES[named.toLowerCase()];
-        return known ?? ' ';
-      }
-    );
-
-  return decoded.replace(/\s+/g, ' ').trim().slice(0, EXCERPT_MAX_LENGTH);
-}
-
-export const NOTE_EXCERPT_MAX_LENGTH = EXCERPT_MAX_LENGTH;
 
 /**
  * Best-effort HTML → Markdown for export (TipTap output).

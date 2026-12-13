@@ -26,7 +26,6 @@ import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
 import { deleteNoteImages } from '@/lib/noteStorage';
-import { extractPlainTextFromNoteHtml } from '@/lib/noteHtml';
 import { buildNotesMarkdownExport } from '@/lib/noteContent';
 import { NOTE_SECTIONS } from '@/lib/noteSections';
 import NoteEditor from './NoteEditor';
@@ -82,24 +81,11 @@ export default function NotesList({
   const { user } = useAuth();
   const { open: isOpen, onOpen, onClose } = useDisclosure();
 
-  const filterNotes = useCallback(
-    (notesToFilter: Note[], query: string): Note[] => {
-      if (!query.trim()) return notesToFilter;
-
-      return notesToFilter.filter(note =>
-        matchesFinnishQuery(
-          `${note.title} ${extractPlainTextFromNoteHtml(note.content)}`,
-          query
-        )
-      );
-    },
-    []
-  );
-
-  const filteredNotes = useMemo(
-    () => filterNotes(state.notes, state.searchQuery),
-    [state.notes, state.searchQuery, filterNotes]
-  );
+  const filteredNotes = useMemo(() => {
+    const query = state.searchQuery.trim();
+    if (!query) return state.notes;
+    return state.notes.filter(note => matchesFinnishQuery(note.title, query));
+  }, [state.notes, state.searchQuery]);
 
   useEffect(() => {
     if (!user) return;

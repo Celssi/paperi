@@ -1,6 +1,6 @@
 'use client';
 
-import { Box, SimpleGrid, Skeleton, SkeletonText } from '@chakra-ui/react';
+import { Box, SimpleGrid, Skeleton } from '@chakra-ui/react';
 
 const PLACEHOLDER_CARDS = ['a', 'b', 'c', 'd', 'e', 'f'];
 
@@ -23,7 +23,6 @@ export default function NotesListSkeleton() {
           p={4}
         >
           <Skeleton height="5" width="70%" mb={3} />
-          <SkeletonText noOfLines={3} gap={2} mb={4} />
           <Skeleton height="3" width="40%" />
         </Box>
       ))}

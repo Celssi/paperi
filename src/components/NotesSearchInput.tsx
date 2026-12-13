@@ -27,7 +27,7 @@ export default function NotesSearchInput({
       </Box>
       <Input
         aria-label="Hae muistiinpanoja"
-        placeholder="Hae otsikosta tai sisällöstä…"
+        placeholder="Hae otsikosta…"
         value={value}
         onChange={e => onChange(e.target.value)}
         size="lg"
