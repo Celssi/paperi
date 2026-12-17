@@ -1,11 +1,10 @@
 rules_version = '2';
-// Keep in sync with firestore.rules and src/lib/firebase.ts ALLOWED_EMAILS.
+// Placeholder list for git. Run npm run sync-firestore-rules before firebase deploy.
 service firebase.storage {
   match /b/{bucket}/o {
     function isAllowedUser() {
       return request.auth.token.email in [
-        'lauri.mukkala.fi@gmail.com',
-        'henna.ahlqvist@gmail.com'
+        'you@example.com'
       ];
     }
 
