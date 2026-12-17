@@ -59,13 +59,6 @@ export function convertNoteHtmlToMarkdown(html: string): string {
       case 'h6':
         return `###### ${children}\n\n`;
       case 'ul':
-        if (element.classList.contains('task-list')) {
-          return (
-            Array.from(element.children)
-              .map(li => processNode(li))
-              .join('') + '\n'
-          );
-        }
         return (
           Array.from(element.children)
             .map(li => processNode(li))
