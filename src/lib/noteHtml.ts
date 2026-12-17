@@ -40,6 +40,7 @@ export function convertNoteHtmlToMarkdown(html: string): string {
       case 'i':
         return `*${children}*`;
       case 'u':
+        return children;
       case 's':
         return `~~${children}~~`;
       case 'a': {

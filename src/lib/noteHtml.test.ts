@@ -27,3 +27,12 @@ test('ul and ul.task-list export the same list structure as before', () => {
     '- [ ] tehtävä\n- [x] valmis'
   );
 });
+
+test('strike stays markdown strike, underline and strong stay distinct', () => {
+  assert.equal(convertNoteHtmlToMarkdown('<s>hello</s>'), '~~hello~~');
+  assert.equal(convertNoteHtmlToMarkdown('<u>hello</u>'), 'hello');
+  assert.equal(
+    convertNoteHtmlToMarkdown('<strong>hello</strong>'),
+    '**hello**'
+  );
+});
