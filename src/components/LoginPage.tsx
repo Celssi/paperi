@@ -15,6 +15,7 @@ import { useAuth } from '@/context/AuthContext';
 import { FcGoogle } from 'react-icons/fc';
 import { Alert } from '@/components/ui/alert';
 import { toaster } from '@/components/ui/toaster-instance';
+import Link from 'next/link';
 
 export default function LoginPage() {
   const [isLoading, setIsLoading] = useState(false);
@@ -127,6 +128,9 @@ export default function LoginPage() {
 
                 <Text fontSize="sm" color="fg.ink" textAlign="center" mt={4}>
                   Tämä sovellus on saatavilla vain valtuutetuille käyttäjille.
+                </Text>
+                <Text fontSize="sm" color="fg.ink" textAlign="center" mt={2}>
+                  <Link href="/tietosuoja">Tietosuoja</Link>
                 </Text>
               </Box>
             </VStack>

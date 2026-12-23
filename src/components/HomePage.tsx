@@ -14,8 +14,12 @@ export default function HomePage() {
   const { user, loading, isAllowedUser } = useAuth();
   const [activeTab, setActiveTab] = useState<NoteCategory | 'all'>('all');
   const exportMarkdownRef = useRef<(() => void) | null>(null);
+  const importMarkdownRef = useRef<(() => void) | null>(null);
   const registerMarkdownExport = useCallback((fn: (() => void) | null) => {
     exportMarkdownRef.current = fn;
+  }, []);
+  const registerMarkdownImport = useCallback((fn: (() => void) | null) => {
+    importMarkdownRef.current = fn;
   }, []);
 
   const { isInstallable, installPWA } = usePWA();
@@ -44,10 +48,12 @@ export default function HomePage() {
         isInstallable={isInstallable}
         onInstall={installPWA}
         onExportMarkdown={() => exportMarkdownRef.current?.()}
+        onImportMarkdown={() => importMarkdownRef.current?.()}
       />
       <NotesList
         category={activeTab}
         onRegisterMarkdownExport={registerMarkdownExport}
+        onRegisterMarkdownImport={registerMarkdownImport}
       />
     </Box>
   );

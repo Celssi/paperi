@@ -27,6 +27,8 @@ import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
 import { deleteNoteImages } from '@/lib/noteStorage';
 import { buildNotesMarkdownExport } from '@/lib/noteContent';
+import { downloadBlob } from '@/lib/downloadFile';
+import { importNotesFromMarkdown } from '@/lib/accountData';
 import { NOTE_SECTIONS } from '@/lib/noteSections';
 import NoteEditor from './NoteEditor';
 import NoteCard from './NoteCard';
@@ -37,6 +39,7 @@ import { toaster } from '@/components/ui/toaster-instance';
 interface NotesListProps {
   category: NoteCategory | 'all';
   onRegisterMarkdownExport?: (fn: (() => void) | null) => void;
+  onRegisterMarkdownImport?: (fn: (() => void) | null) => void;
 }
 
 type NotesListState = {
@@ -69,6 +72,7 @@ function notesListReducer(
 export default function NotesList({
   category,
   onRegisterMarkdownExport,
+  onRegisterMarkdownImport,
 }: NotesListProps) {
   const [state, dispatch] = useReducer(notesListReducer, {
     notes: [],
@@ -77,6 +81,7 @@ export default function NotesList({
   });
   const [selectedNote, setSelectedNote] = useState<Note | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Note | null>(null);
+  const importInputRef = useRef<HTMLInputElement>(null);
   const preventCardClickRef = useRef(false);
   const { user } = useAuth();
   const { open: isOpen, onOpen, onClose } = useDisclosure();
@@ -172,16 +177,10 @@ export default function NotesList({
 
     const markdown = buildNotesMarkdownExport(state.notes);
 
-    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    const filename = `paperi-muistiinpanot-${new Date().toISOString().split('T')[0]}.md`;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(
+      new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
+      `paperi-muistiinpanot-${new Date().toISOString().split('T')[0]}.md`
+    );
 
     toaster.success({
       title: 'Onnistui',
@@ -189,10 +188,41 @@ export default function NotesList({
     });
   }, [state.notes]);
 
+  const importNotesFromFile = useCallback(() => {
+    importInputRef.current?.click();
+  }, []);
+
+  const handleImportFile = async (file: File | undefined) => {
+    if (!file || !user) return;
+    try {
+      const markdown = await file.text();
+      const count = await importNotesFromMarkdown(user.uid, markdown);
+      toaster.success({
+        title: 'Onnistui',
+        description: `${count} muistiinpanoa tuotu.`,
+      });
+    } catch (error) {
+      toaster.error({
+        title: 'Virhe',
+        description:
+          error instanceof Error
+            ? error.message
+            : 'Tuonti epäonnistui. Tarkista tiedosto.',
+      });
+    } finally {
+      if (importInputRef.current) importInputRef.current.value = '';
+    }
+  };
+
   useLayoutEffect(() => {
     onRegisterMarkdownExport?.(exportNotesToMarkdown);
     return () => onRegisterMarkdownExport?.(null);
   }, [exportNotesToMarkdown, onRegisterMarkdownExport]);
+
+  useLayoutEffect(() => {
+    onRegisterMarkdownImport?.(importNotesFromFile);
+    return () => onRegisterMarkdownImport?.(null);
+  }, [importNotesFromFile, onRegisterMarkdownImport]);
 
   return (
     <>
@@ -225,6 +255,14 @@ export default function NotesList({
           </Button>
         </Flex>
 
+        <input
+          ref={importInputRef}
+          type="file"
+          accept=".md,text/markdown,text/plain"
+          hidden
+          onChange={event => void handleImportFile(event.target.files?.[0])}
+        />
+
         <NotesSearchInput
           value={state.searchQuery}
           onChange={searchQuery =>
@@ -241,7 +279,7 @@ export default function NotesList({
             </Text>
           </Box>
         ) : filteredNotes.length === 0 ? (
-          <Box textAlign="center" py={20} role="status">
+          <Box as="output" display="block" textAlign="center" py={20}>
             <Text fontSize="lg" color="fg.inkStrong">
               {`Ei hakutuloksia haulle "${state.searchQuery}"`}
             </Text>

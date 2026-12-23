@@ -26,11 +26,17 @@ service cloud.firestore {
       );
 
       allow create: if isAuthenticated() && isAllowedUser() &&
-        request.resource.data.createdBy == request.auth.uid;
+        request.resource.data.createdBy == request.auth.uid &&
+        request.resource.data.content is string &&
+        request.resource.data.content.size() < 500000 &&
+        request.resource.data.category in ['shared', 'private'];
 
       allow update: if isAuthenticated() && isAllowedUser() &&
         request.resource.data.createdBy == resource.data.createdBy &&
-        (resource.data.createdBy == request.auth.uid || resource.data.category == 'shared');
+        (resource.data.createdBy == request.auth.uid || resource.data.category == 'shared') &&
+        request.resource.data.content is string &&
+        request.resource.data.content.size() < 500000 &&
+        request.resource.data.category in ['shared', 'private'];
 
       allow delete: if isAuthenticated() && isAllowedUser() &&
         (resource.data.createdBy == request.auth.uid || resource.data.category == 'shared');

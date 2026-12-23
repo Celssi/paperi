@@ -245,7 +245,7 @@ export const AutoLink = Extension.create({
           },
 
           handleDOMEvents: {
-            paste(view, event) {
+            paste(view, _event) {
               setTimeout(() => {
                 const { tr, selection } = view.state;
                 const { from } = selection;

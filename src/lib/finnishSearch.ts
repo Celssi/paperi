@@ -13,19 +13,15 @@ const PLACEHOLDERS: Record<string, string> = {
   ö: '\u0002',
   å: '\u0003',
 };
-const RESTORE: Record<string, string> = {
-  '\u0001': 'ä',
-  '\u0002': 'ö',
-  '\u0003': 'å',
-};
-
 export function normalizeFinnish(text: string): string {
   return text
     .toLowerCase()
     .replace(KEEP, ch => PLACEHOLDERS[ch])
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[\u0001-\u0003]/g, ch => RESTORE[ch]);
+    .replaceAll('\u0001', 'ä')
+    .replaceAll('\u0002', 'ö')
+    .replaceAll('\u0003', 'å');
 }
 
 export function tokenize(text: string): string[] {
