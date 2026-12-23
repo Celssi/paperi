@@ -9,7 +9,7 @@ import ListItem from '@tiptap/extension-list-item';
 import Placeholder from '@tiptap/extension-placeholder';
 import Link from '@tiptap/extension-link';
 import { Box } from '@chakra-ui/react';
-import { useLayoutEffect, useRef, useCallback, useMemo } from 'react';
+import { useLayoutEffect, useRef, useCallback, useMemo, useState } from 'react';
 import {
   AutoLink,
   ImageFileHandler,
@@ -26,6 +26,12 @@ import {
 } from './tiptapCommands';
 import { getNoteStorage } from '@/lib/firebase';
 import { findBlobImageSources } from '@/lib/noteImage';
+
+let insertImagesImpl: (files: File[], pos?: number) => void = () => {};
+
+function insertImagesFromEditor(files: File[], pos?: number) {
+  insertImagesImpl(files, pos);
+}
 
 interface TipTapEditorProps {
   content?: string;
@@ -49,16 +55,11 @@ export default function TipTapEditor({
   // useEditor compares options by reference; live `content` must not be in
   // options or every keystroke calls setOptions/setProps and sticky-shifts
   // the mobile keyboard (seen on Android Gboard; same path can hit iOS).
-  const initialContentRef = useRef(content);
+  const [initialContent] = useState(content);
   // Blob URL objects must be revoked once the editor content no longer
   // references them, otherwise closing the editor leaks memory.
   const pendingObjectUrlsRef = useRef<Set<string>>(new Set());
   const updateContentRef = useRef<(newContent: string) => boolean>(() => false);
-  // Paste/drop handlers are created with the extensions, before the editor.
-  const insertImagesRef = useRef<(files: File[], pos?: number) => void>(
-    () => {}
-  );
-
   useLayoutEffect(() => {
     onChangeRef.current = onChange;
   }, [onChange]);
@@ -117,7 +118,7 @@ export default function TipTapEditor({
       }),
       // Before AutoLink so pasted image files never reach the text handler.
       ImageFileHandler.configure({
-        onFiles: (files, pos) => insertImagesRef.current(files, pos),
+        onFiles: insertImagesFromEditor,
       }),
       AutoLink,
       Placeholder.configure({
@@ -149,7 +150,7 @@ export default function TipTapEditor({
     immediatelyRender: false,
     autofocus: false,
     extensions,
-    content: initialContentRef.current,
+    content: initialContent,
     editable,
     onUpdate: ({ editor: ed, transaction }) => {
       const html = ed.getHTML();
@@ -183,7 +184,10 @@ export default function TipTapEditor({
   );
 
   useLayoutEffect(() => {
-    insertImagesRef.current = addImages;
+    insertImagesImpl = addImages;
+    return () => {
+      insertImagesImpl = () => {};
+    };
   }, [addImages]);
 
   // Release blob URLs the document no longer references. Blob URLs keep the

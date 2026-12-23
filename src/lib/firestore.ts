@@ -5,10 +5,12 @@ import {
   updateDoc,
   deleteDoc,
   setDoc,
+  getDocs,
   query,
   where,
   orderBy,
   onSnapshot,
+  writeBatch,
   Timestamp,
   serverTimestamp,
   type DocumentData,
@@ -225,4 +227,53 @@ export const updateLastOpened = async (noteId: string): Promise<void> => {
   await updateDoc(noteRef, {
     lastOpened: serverTimestamp(),
   });
+};
+
+const WRITE_BATCH_SIZE = 400;
+
+/** Notes the signed-in user created, including shared notes they own. */
+export const getNotesCreatedBy = async (userId: string): Promise<Note[]> => {
+  const snapshot = await getDocs(
+    query(collection(db, COLLECTIONS.NOTES), where('createdBy', '==', userId))
+  );
+  return snapshot.docs.map(d =>
+    firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
+  );
+};
+
+/** Shared notes from other allowed users, which stay after account deletion. */
+export const getSharedNotes = async (): Promise<Note[]> => {
+  const snapshot = await getDocs(
+    query(collection(db, COLLECTIONS.NOTES), where('category', '==', 'shared'))
+  );
+  return snapshot.docs.map(d =>
+    firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
+  );
+};
+
+export const getVisibleNotes = async (userId: string): Promise<Note[]> => {
+  const [owned, shared] = await Promise.all([
+    getNotesCreatedBy(userId),
+    getSharedNotes(),
+  ]);
+  const byId = new Map<string, Note>();
+  for (const note of [...owned, ...shared]) {
+    byId.set(note.id, note);
+  }
+  return [...byId.values()].sort(byUpdatedAtDesc);
+};
+
+export const deleteNotesByIds = async (noteIds: string[]): Promise<void> => {
+  const unique = [...new Set(noteIds.filter(Boolean))];
+  for (let index = 0; index < unique.length; index += WRITE_BATCH_SIZE) {
+    const batch = writeBatch(db);
+    for (const id of unique.slice(index, index + WRITE_BATCH_SIZE)) {
+      batch.delete(doc(db, COLLECTIONS.NOTES, id));
+    }
+    await batch.commit();
+  }
+};
+
+export const deleteUserProfile = async (email: string): Promise<void> => {
+  await deleteDoc(doc(db, COLLECTIONS.USERS, email));
 };

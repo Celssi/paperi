@@ -39,7 +39,17 @@ export function ColorModeMenuGroup() {
 export function ColorModeButtonGroup() {
   const { preference, setPreference } = useColorMode();
   return (
-    <VStack role="group" aria-label="Teema" align="stretch" gap={1} w="full">
+    <VStack
+      as="fieldset"
+      aria-label="Teema"
+      align="stretch"
+      gap={1}
+      w="full"
+      border="none"
+      p={0}
+      m={0}
+      minW={0}
+    >
       {COLOR_MODE_OPTIONS.map(({ value, label, icon: Icon }) => {
         const selected = preference === value;
         return (
