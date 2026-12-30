@@ -1,9 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  convertMarkdownToNoteHtml,
-  parseNotesMarkdownImport,
-} from './noteMarkdown.ts';
+import { convertMarkdownToNoteHtml, parseNotesMarkdownImport } from './noteMarkdown.ts';
 
 const EXPORT_SAMPLE = `# Paperi - Muistiinpanot
 
@@ -55,16 +52,10 @@ test('falls back to a single private note for loose markdown', () => {
 });
 
 test('markdown converts lists, tasks, and inline marks to TipTap HTML', () => {
-  assert.equal(
-    convertMarkdownToNoteHtml('- yksi\n- kaksi'),
-    '<ul><li><p>yksi</p></li><li><p>kaksi</p></li></ul>'
-  );
+  assert.equal(convertMarkdownToNoteHtml('- yksi\n- kaksi'), '<ul><li><p>yksi</p></li><li><p>kaksi</p></li></ul>');
   assert.equal(
     convertMarkdownToNoteHtml('- [ ] tehtävä\n- [x] valmis'),
-    '<ul class="task-list"><li class="task-item" data-checked="false"><p>tehtävä</p></li><li class="task-item" data-checked="true"><p>valmis</p></li></ul>'
+    '<ul class="task-list"><li class="task-item" data-checked="false"><p>tehtävä</p></li><li class="task-item" data-checked="true"><p>valmis</p></li></ul>',
   );
-  assert.equal(
-    convertMarkdownToNoteHtml('Hei **maailma**'),
-    '<p>Hei <strong>maailma</strong></p>'
-  );
+  assert.equal(convertMarkdownToNoteHtml('Hei **maailma**'), '<p>Hei <strong>maailma</strong></p>');
 });

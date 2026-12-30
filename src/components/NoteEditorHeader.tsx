@@ -1,14 +1,6 @@
 'use client';
 
-import {
-  Input,
-  VStack,
-  HStack,
-  Button,
-  Text,
-  Box,
-  Spinner,
-} from '@chakra-ui/react';
+import { Input, VStack, HStack, Button, Text, Box, Spinner } from '@chakra-ui/react';
 import { DialogHeader, DialogCloseTrigger } from '@/components/ui/dialog';
 import { Edit, Eye } from 'lucide-react';
 import { noteCategoryLabel } from '@/lib/noteCategory';
@@ -43,33 +35,24 @@ export default function NoteEditorHeader({
   onExitEditMode,
 }: NoteEditorHeaderProps) {
   return (
-    <DialogHeader
-      pb={{ base: 1, md: 2 }}
-      pt={{ base: 4, md: 6 }}
-      position="relative"
-    >
-      <VStack gap={{ base: 0, md: 3 }} align="stretch" width="full">
-        <HStack
-          justify="space-between"
-          align="center"
-          minH={{ base: '28px', md: '36px' }}
-          width="full"
-        >
+    <DialogHeader pb={{ base: 1, md: 2 }} pt={{ base: 4, md: 6 }} position='relative'>
+      <VStack gap={{ base: 0, md: 3 }} align='stretch' width='full'>
+        <HStack justify='space-between' align='center' minH={{ base: '28px', md: '36px' }} width='full'>
           {isEditMode ? (
             <HStack
               gap={{ base: 1, md: 2 }}
-              bg="bg.subtle"
-              borderRadius="full"
+              bg='bg.subtle'
+              borderRadius='full'
               p={{ base: 0.5, md: 1 }}
-              width="fit-content"
-              border="1px solid"
-              borderColor="border.paper"
+              width='fit-content'
+              border='1px solid'
+              borderColor='border.paper'
             >
               <Button
-                size="xs"
+                size='xs'
                 variant={category === 'private' ? 'solid' : 'ghost'}
                 colorPalette={category === 'private' ? 'amber' : 'gray'}
-                borderRadius="full"
+                borderRadius='full'
                 onClick={() => onCategoryChange('private')}
                 fontSize={{ base: 'xs', md: 'sm' }}
                 px={{ base: 1.5, md: 3 }}
@@ -78,18 +61,18 @@ export default function NoteEditorHeader({
                 h={{ base: '24px', md: 'auto' }}
               >
                 <Box display={{ base: 'block', md: 'none' }}>
-                  <NoteCategoryIcon category="private" size={14} />
+                  <NoteCategoryIcon category='private' size={14} />
                 </Box>
                 <HStack display={{ base: 'none', md: 'flex' }} gap={1}>
-                  <NoteCategoryIcon category="private" size={10} />
+                  <NoteCategoryIcon category='private' size={10} />
                   <Text>{noteCategoryLabel('private')}</Text>
                 </HStack>
               </Button>
               <Button
-                size="xs"
+                size='xs'
                 variant={category === 'shared' ? 'solid' : 'ghost'}
                 colorPalette={category === 'shared' ? 'teal' : 'gray'}
-                borderRadius="full"
+                borderRadius='full'
                 onClick={() => onCategoryChange('shared')}
                 fontSize={{ base: 'xs', md: 'sm' }}
                 px={{ base: 1.5, md: 3 }}
@@ -98,30 +81,30 @@ export default function NoteEditorHeader({
                 h={{ base: '24px', md: 'auto' }}
               >
                 <Box display={{ base: 'block', md: 'none' }}>
-                  <NoteCategoryIcon category="shared" size={14} />
+                  <NoteCategoryIcon category='shared' size={14} />
                 </Box>
                 <HStack display={{ base: 'none', md: 'flex' }} gap={1}>
-                  <NoteCategoryIcon category="shared" size={10} />
+                  <NoteCategoryIcon category='shared' size={10} />
                   <Text>{noteCategoryLabel('shared')}</Text>
                 </HStack>
               </Button>
             </HStack>
           ) : (
-            <NoteCategoryTag category={category} iconSize={12} size="sm" />
+            <NoteCategoryTag category={category} iconSize={12} size='sm' />
           )}
 
-          <HStack gap={{ base: 0, md: 2 }} flexShrink={0} align="center">
-            {isSaving && <Spinner size="sm" color="fg.inkSubtle" />}
+          <HStack gap={{ base: 0, md: 2 }} flexShrink={0} align='center'>
+            {isSaving && <Spinner size='sm' color='fg.inkSubtle' />}
 
             {!isEditMode && note && (
               <Button
-                size="xs"
+                size='xs'
                 onClick={onEnterEditMode}
-                colorPalette="ink"
+                colorPalette='ink'
                 fontSize={{ base: 'xs', md: 'sm' }}
                 px={{ base: 2, md: 3 }}
                 py={{ base: 0, md: 2 }}
-                height="auto"
+                height='auto'
                 minH={{ base: '24px', md: '32px' }}
               >
                 <Edit size={16} />
@@ -131,12 +114,12 @@ export default function NoteEditorHeader({
 
             {isEditMode && (
               <Button
-                size="xs"
+                size='xs'
                 onClick={onExitEditMode}
-                variant="outline"
-                colorPalette="gray"
-                borderColor="border.emphasized"
-                bg="bg"
+                variant='outline'
+                colorPalette='gray'
+                borderColor='border.emphasized'
+                bg='bg'
                 _hover={{
                   bg: { base: 'gray.50', _dark: 'bg.subtle' },
                   borderColor: { base: 'gray.400', _dark: 'ink.500' },
@@ -147,7 +130,7 @@ export default function NoteEditorHeader({
                 fontSize={{ base: 'xs', md: 'sm' }}
                 px={{ base: 2, md: 3 }}
                 py={{ base: 1, md: 2 }}
-                height="auto"
+                height='auto'
                 minH={{ base: '24px', md: '32px' }}
               >
                 <Eye size={16} />
@@ -156,7 +139,7 @@ export default function NoteEditorHeader({
             )}
 
             <DialogCloseTrigger
-              position="static"
+              position='static'
               _hover={{
                 bg: 'bg.muted',
               }}
@@ -164,32 +147,24 @@ export default function NoteEditorHeader({
           </HStack>
         </HStack>
 
-        <HStack
-          justify="space-between"
-          align="center"
-          minH={{ base: '32px', md: '40px' }}
-        >
+        <HStack justify='space-between' align='center' minH={{ base: '32px', md: '40px' }}>
           {isEditMode ? (
             <Input
               ref={titleInputRef}
-              placeholder="Muistiinpanon otsikko..."
+              placeholder='Muistiinpanon otsikko...'
               value={title}
-              onChange={e => onTitleChange(e.target.value)}
-              variant="flushed"
+              onChange={(e) => onTitleChange(e.target.value)}
+              variant='flushed'
               fontSize={{ base: '16px', md: 'xl' }}
-              fontWeight="semibold"
+              fontWeight='semibold'
               flex={1}
-              autoComplete="off"
-              autoCorrect="off"
-              autoCapitalize="off"
-              spellCheck="false"
+              autoComplete='off'
+              autoCorrect='off'
+              autoCapitalize='off'
+              spellCheck='false'
             />
           ) : (
-            <Text
-              fontSize={{ base: 'lg', md: 'xl' }}
-              fontWeight="semibold"
-              flex={1}
-            >
+            <Text fontSize={{ base: 'lg', md: 'xl' }} fontWeight='semibold' flex={1}>
               {title || 'Nimetön'}
             </Text>
           )}

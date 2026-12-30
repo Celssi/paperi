@@ -54,10 +54,7 @@ div[data-contents='true'] {
   cursor: pointer;
 }
 
-.ProseMirror[contenteditable='false']
-  ul[data-type='taskList']
-  li
-  input[type='checkbox'] {
+.ProseMirror[contenteditable='false'] ul[data-type='taskList'] li input[type='checkbox'] {
   pointer-events: auto;
   cursor: pointer;
 }

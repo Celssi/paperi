@@ -56,15 +56,8 @@ test('byte sizes count UTF-8 bytes like Firestore', () => {
 test('canInsertImage respects the note content limit', () => {
   const image = 'data:image/png;base64,' + 'A'.repeat(1000);
   assert.ok(canInsertImage(0, image));
-  assert.ok(
-    canInsertImage(MAX_NOTE_CONTENT_BYTES - imageHtmlByteSize(image), image)
-  );
-  assert.ok(
-    !canInsertImage(
-      MAX_NOTE_CONTENT_BYTES - imageHtmlByteSize(image) + 1,
-      image
-    )
-  );
+  assert.ok(canInsertImage(MAX_NOTE_CONTENT_BYTES - imageHtmlByteSize(image), image));
+  assert.ok(!canInsertImage(MAX_NOTE_CONTENT_BYTES - imageHtmlByteSize(image) + 1, image));
 });
 
 test('findDataImageSources finds data URL images and skips plain URLs', () => {
@@ -83,9 +76,7 @@ test('isBlobImageSource accepts real blob:https URLs the parser must keep', () =
   // URL.createObjectURL produces blob:<origin>/<uuid> where the origin is a
   // full URL — a scheme-only check is required, not a host-like pattern.
   assert.ok(isBlobImageSource('blob:https://example.com/abc-123'));
-  assert.ok(
-    isBlobImageSource('blob:https://paperi.web.app/550e8400-e29b-41d4-a716')
-  );
+  assert.ok(isBlobImageSource('blob:https://paperi.web.app/550e8400-e29b-41d4-a716'));
   assert.ok(isBlobImageSource('blob:http://localhost:3000/abc'));
   assert.ok(!isBlobImageSource('https://example.com/b.png'));
   assert.ok(!isBlobImageSource('data:image/png;base64,iVBORw0KGgo='));
@@ -100,9 +91,7 @@ test('findBlobImageSources finds blob URLs only', () => {
     '<img src="blob:https://example.com/abc">' +
     '<img src="data:image/png;base64,iVBORw0KGgo=">' +
     '<img src="https://example.com/b.png">';
-  assert.deepEqual(findBlobImageSources(html), [
-    'blob:https://example.com/abc',
-  ]);
+  assert.deepEqual(findBlobImageSources(html), ['blob:https://example.com/abc']);
 });
 
 test('replaceImageSources swaps data URL sources for download URLs', () => {
@@ -125,8 +114,5 @@ test('replaceImageSources swaps data URL sources for download URLs', () => {
 test('replaceImageSources returns the HTML unchanged when nothing matches', () => {
   const html = '<img src="https://example.com/c.png">';
   assert.equal(replaceImageSources(html, new Map()), html);
-  assert.equal(
-    replaceImageSources(html, new Map([['data:image/png;base64,AAA', 'x']])),
-    html
-  );
+  assert.equal(replaceImageSources(html, new Map([['data:image/png;base64,AAA', 'x']])), html);
 });

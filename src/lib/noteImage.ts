@@ -5,12 +5,7 @@
  * The base64 fallbacks below only apply when no storage bucket is configured.
  */
 
-export const ALLOWED_IMAGE_TYPES = [
-  'image/png',
-  'image/jpeg',
-  'image/webp',
-  'image/gif',
-] as const;
+export const ALLOWED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'] as const;
 
 /** Longest side of a stored image, in pixels. */
 export const MAX_IMAGE_DIMENSION = 1600;
@@ -28,9 +23,7 @@ export const MAX_SAVEABLE_NOTE_BYTES = 1_000_000;
 const DATA_URL_IMAGE_PATTERN = /^data:image\/(png|jpeg|webp|gif);base64,/i;
 
 export function isAllowedImageType(type: string): boolean {
-  return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(
-    type.toLowerCase()
-  );
+  return (ALLOWED_IMAGE_TYPES as readonly string[]).includes(type.toLowerCase());
 }
 
 /** Only raster base64 images are accepted as image sources (no SVG, no URLs). */
@@ -42,7 +35,7 @@ export function isAllowedImageDataUrl(src: string | null | undefined): boolean {
 export function fitWithin(
   width: number,
   height: number,
-  max: number = MAX_IMAGE_DIMENSION
+  max: number = MAX_IMAGE_DIMENSION,
 ): { width: number; height: number } {
   if (width <= 0 || height <= 0) return { width: 0, height: 0 };
   const scale = Math.min(1, max / Math.max(width, height));
@@ -58,13 +51,8 @@ export function utf8ByteLength(value: string): number {
 }
 
 /** Approximate stored size of a note's text fields, in bytes. */
-export function noteByteSize(fields: {
-  title?: string;
-  content?: string;
-}): number {
-  return (
-    utf8ByteLength(fields.title ?? '') + utf8ByteLength(fields.content ?? '')
-  );
+export function noteByteSize(fields: { title?: string; content?: string }): number {
+  return utf8ByteLength(fields.title ?? '') + utf8ByteLength(fields.content ?? '');
 }
 
 /** Rough byte cost of an image node in TipTap HTML (`<img src="...">`). */
@@ -73,13 +61,8 @@ export function imageHtmlByteSize(dataUrl: string): number {
   return dataUrl.length + 64;
 }
 
-export function canInsertImage(
-  currentContentBytes: number,
-  dataUrl: string
-): boolean {
-  return (
-    currentContentBytes + imageHtmlByteSize(dataUrl) <= MAX_NOTE_CONTENT_BYTES
-  );
+export function canInsertImage(currentContentBytes: number, dataUrl: string): boolean {
+  return currentContentBytes + imageHtmlByteSize(dataUrl) <= MAX_NOTE_CONTENT_BYTES;
 }
 
 export class NoteImageError extends Error {}
@@ -134,23 +117,17 @@ export function findBlobImageSources(html: string): string[] {
  * Returns the HTML unchanged if there is nothing to replace, so callers can
  * detect "no upload needed" without re-parsing.
  */
-export function replaceImageSources(
-  html: string,
-  mapping: Map<string, string>
-): string {
+export function replaceImageSources(html: string, mapping: Map<string, string>): string {
   if (mapping.size === 0) return html;
 
   let replaced = false;
-  const next = html.replace(
-    IMAGE_SRC_PATTERN,
-    (tag, quoted, double, single) => {
-      const src = double ?? single ?? '';
-      const url = mapping.get(src);
-      if (!url) return tag;
-      replaced = true;
-      return tag.replace(src, url);
-    }
-  );
+  const next = html.replace(IMAGE_SRC_PATTERN, (tag, quoted, double, single) => {
+    const src = double ?? single ?? '';
+    const url = mapping.get(src);
+    if (!url) return tag;
+    replaced = true;
+    return tag.replace(src, url);
+  });
 
   return replaced ? next : html;
 }
@@ -181,12 +158,7 @@ async function loadImage(file: Blob): Promise<HTMLImageElement> {
   }
 }
 
-function encodeCanvas(
-  img: HTMLImageElement,
-  width: number,
-  height: number,
-  type: 'image/webp' | 'image/jpeg'
-): string {
+function encodeCanvas(img: HTMLImageElement, width: number, height: number, type: 'image/webp' | 'image/jpeg'): string {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -207,9 +179,7 @@ function encodeCanvas(
  */
 export async function compressImageFile(file: File): Promise<string> {
   if (!isAllowedImageType(file.type)) {
-    throw new NoteImageError(
-      'Tiedostotyyppiä ei tueta. Sallitut: PNG, JPEG, WebP ja GIF.'
-    );
+    throw new NoteImageError('Tiedostotyyppiä ei tueta. Sallitut: PNG, JPEG, WebP ja GIF.');
   }
   if (file.size > MAX_SOURCE_IMAGE_BYTES) {
     throw new NoteImageError('Kuvatiedosto on liian suuri.');

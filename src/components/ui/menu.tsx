@@ -9,12 +9,7 @@ interface MenuContentProps extends ChakraMenu.ContentProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-export function MenuContent({
-  ref,
-  portalled = true,
-  portalRef,
-  ...rest
-}: MenuContentProps) {
+export function MenuContent({ ref, portalled = true, portalRef, ...rest }: MenuContentProps) {
   return (
     <Portal disabled={!portalled} container={portalRef}>
       <ChakraMenu.Positioner>
@@ -31,10 +26,7 @@ export const MenuRadioItemGroup = ChakraMenu.RadioItemGroup;
 export const MenuItemGroupLabel = ChakraMenu.ItemGroupLabel;
 export const MenuSeparator = ChakraMenu.Separator;
 
-export function MenuRadioItem({
-  children,
-  ...rest
-}: ChakraMenu.RadioItemProps) {
+export function MenuRadioItem({ children, ...rest }: ChakraMenu.RadioItemProps) {
   return (
     <ChakraMenu.RadioItem {...rest}>
       {children}

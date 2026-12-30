@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import {
-  matchesFinnishQuery,
-  normalizeFinnish,
-  stemFinnish,
-} from './finnishSearch.ts';
+import { matchesFinnishQuery, normalizeFinnish, stemFinnish } from './finnishSearch.ts';
 
 test('case and diacritics fold, ä/ö stay distinct', () => {
   assert.equal(normalizeFinnish('Café ÄÖ'), 'cafe äö');

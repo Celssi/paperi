@@ -9,11 +9,7 @@ interface NoteCategoryIconProps {
   strokeWidth?: number;
 }
 
-export function NoteCategoryIcon({
-  category,
-  size,
-  strokeWidth = 2,
-}: NoteCategoryIconProps) {
+export function NoteCategoryIcon({ category, size, strokeWidth = 2 }: NoteCategoryIconProps) {
   return category === 'shared' ? (
     <Share size={size} strokeWidth={strokeWidth} />
   ) : (

@@ -7,8 +7,6 @@ export function noteCategoryLabel(cat: NoteCategory): string {
   return cat === 'shared' ? 'Jaettu' : 'Yksityinen';
 }
 
-export function noteCategoryColorPalette(
-  cat: NoteCategory
-): NoteCategoryPalette {
+export function noteCategoryColorPalette(cat: NoteCategory): NoteCategoryPalette {
   return cat === 'shared' ? 'teal' : 'amber';
 }

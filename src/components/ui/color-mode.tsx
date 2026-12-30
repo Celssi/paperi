@@ -6,12 +6,10 @@ import type { ColorModePreference } from '@/components/ui/colorModeOptions';
 
 export type { ColorModePreference };
 
-export interface ColorModeProviderProps extends ThemeProviderProps {}
+export type ColorModeProviderProps = ThemeProviderProps;
 
 export function ColorModeProvider(props: ColorModeProviderProps) {
-  return (
-    <ThemeProvider attribute="class" disableTransitionOnChange {...props} />
-  );
+  return <ThemeProvider attribute='class' disableTransitionOnChange {...props} />;
 }
 
 type ColorMode = 'light' | 'dark';
@@ -21,17 +19,17 @@ function isColorModePreference(value: unknown): value is ColorModePreference {
 }
 
 /** Valittu teema (tallentuu localStorageen next-themesin kautta). */
+// oxlint-disable-next-line react/only-export-components -- hook is tied to provider context
 export function useColorMode() {
   const { theme, setTheme } = useTheme();
-  const preference: ColorModePreference = isColorModePreference(theme)
-    ? theme
-    : 'system';
+  const preference: ColorModePreference = isColorModePreference(theme) ? theme : 'system';
   return {
     preference,
     setPreference: (value: ColorModePreference) => setTheme(value),
   };
 }
 
+// oxlint-disable-next-line react/only-export-components -- hook is tied to provider context
 export function useColorModeValue<T>(light: T, dark: T) {
   const { resolvedTheme, forcedTheme } = useTheme();
   const colorMode = (forcedTheme || resolvedTheme) as ColorMode;

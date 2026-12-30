@@ -62,7 +62,7 @@ export function convertNoteHtmlToMarkdown(html: string): string {
       case 'ul':
         return (
           Array.from(element.children)
-            .map(li => processNode(li))
+            .map((li) => processNode(li))
             .join('') + '\n'
         );
       case 'ol':
@@ -77,16 +77,13 @@ export function convertNoteHtmlToMarkdown(html: string): string {
       case 'li':
         if (element.classList.contains('task-item')) {
           const checkbox = element.querySelector('input[type="checkbox"]');
-          const taskItem = element as HTMLElement;
-          const isChecked =
-            checkbox?.hasAttribute('checked') ||
-            taskItem.getAttribute('data-checked') === 'true';
+          const taskItem = element;
+          const isChecked = checkbox?.hasAttribute('checked') || taskItem.getAttribute('data-checked') === 'true';
           let textContent = '';
           for (const n of Array.from(element.childNodes)) {
             if (
               n.nodeType === Node.TEXT_NODE ||
-              (n.nodeType === Node.ELEMENT_NODE &&
-                (n as HTMLElement).tagName !== 'INPUT')
+              (n.nodeType === Node.ELEMENT_NODE && (n as HTMLElement).tagName !== 'INPUT')
             ) {
               textContent += processNode(n);
             }
@@ -103,7 +100,7 @@ export function convertNoteHtmlToMarkdown(html: string): string {
         return (
           children
             .split('\n')
-            .map(line => (line ? `> ${line}` : '>'))
+            .map((line) => (line ? `> ${line}` : '>'))
             .join('\n') + '\n\n'
         );
       default:

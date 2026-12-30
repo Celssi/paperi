@@ -2,26 +2,9 @@
 
 import { matchesFinnishQuery } from '@/lib/finnishSearch';
 import NotesListSkeleton from './NotesListSkeleton';
-import {
-  Box,
-  Button,
-  Container,
-  Flex,
-  Heading,
-  SimpleGrid,
-  Text,
-  useDisclosure,
-} from '@chakra-ui/react';
+import { Box, Button, Container, Flex, Heading, SimpleGrid, Text, useDisclosure } from '@chakra-ui/react';
 import { Plus } from 'lucide-react';
-import {
-  useEffect,
-  useState,
-  useCallback,
-  useMemo,
-  useLayoutEffect,
-  useReducer,
-  useRef,
-} from 'react';
+import { useEffect, useState, useCallback, useMemo, useLayoutEffect, useReducer, useRef } from 'react';
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
 import { getUserNotes, deleteNote } from '@/lib/firestore';
@@ -53,10 +36,7 @@ type NotesListAction =
   | { type: 'SET_LOADING'; isLoading: boolean }
   | { type: 'SET_SEARCH'; searchQuery: string };
 
-function notesListReducer(
-  state: NotesListState,
-  action: NotesListAction
-): NotesListState {
+function notesListReducer(state: NotesListState, action: NotesListAction): NotesListState {
   switch (action.type) {
     case 'SET_NOTES':
       return { ...state, notes: action.notes };
@@ -69,11 +49,7 @@ function notesListReducer(
   }
 }
 
-export default function NotesList({
-  category,
-  onRegisterMarkdownExport,
-  onRegisterMarkdownImport,
-}: NotesListProps) {
+export default function NotesList({ category, onRegisterMarkdownExport, onRegisterMarkdownImport }: NotesListProps) {
   const [state, dispatch] = useReducer(notesListReducer, {
     notes: [],
     isLoading: true,
@@ -89,7 +65,7 @@ export default function NotesList({
   const filteredNotes = useMemo(() => {
     const query = state.searchQuery.trim();
     if (!query) return state.notes;
-    return state.notes.filter(note => matchesFinnishQuery(note.title, query));
+    return state.notes.filter((note) => matchesFinnishQuery(note.title, query));
   }, [state.notes, state.searchQuery]);
 
   useEffect(() => {
@@ -100,7 +76,7 @@ export default function NotesList({
     const unsubscribe = getUserNotes(
       user.uid,
       category,
-      notesData => {
+      (notesData) => {
         dispatch({ type: 'SET_NOTES', notes: notesData });
         dispatch({ type: 'SET_LOADING', isLoading: false });
       },
@@ -108,10 +84,9 @@ export default function NotesList({
         dispatch({ type: 'SET_LOADING', isLoading: false });
         toaster.error({
           title: 'Virhe',
-          description:
-            'Muistiinpanojen lataus epäonnistui. Tarkista verkko tai Firestore-indeksit.',
+          description: 'Muistiinpanojen lataus epäonnistui. Tarkista verkko tai Firestore-indeksit.',
         });
-      }
+      },
     );
 
     return unsubscribe;
@@ -156,13 +131,13 @@ export default function NotesList({
 
   /** NoteCardin valikko kutsuu tätä; poisto vaatii vielä vahvistuksen. */
   const handleRequestDeleteNote = (noteId: string) => {
-    const note = state.notes.find(n => n.id === noteId);
+    const note = state.notes.find((n) => n.id === noteId);
     if (!note) return;
     setPendingDelete(note);
   };
 
   const handleConfirmDeleteNote = () => {
-    if (pendingDelete) handleDeleteNote(pendingDelete.id);
+    if (pendingDelete) void handleDeleteNote(pendingDelete.id);
     setPendingDelete(null);
   };
 
@@ -179,7 +154,7 @@ export default function NotesList({
 
     downloadBlob(
       new Blob([markdown], { type: 'text/markdown;charset=utf-8' }),
-      `paperi-muistiinpanot-${new Date().toISOString().split('T')[0]}.md`
+      `paperi-muistiinpanot-${new Date().toISOString().split('T')[0]}.md`,
     );
 
     toaster.success({
@@ -204,10 +179,7 @@ export default function NotesList({
     } catch (error) {
       toaster.error({
         title: 'Virhe',
-        description:
-          error instanceof Error
-            ? error.message
-            : 'Tuonti epäonnistui. Tarkista tiedosto.',
+        description: error instanceof Error ? error.message : 'Tuonti epäonnistui. Tarkista tiedosto.',
       });
     } finally {
       if (importInputRef.current) importInputRef.current.value = '';
@@ -226,28 +198,22 @@ export default function NotesList({
 
   return (
     <>
-      <Container
-        as="main"
-        id="paaosio"
-        maxW="6xl"
-        py={{ base: 4, md: 8 }}
-        px={{ base: 3, md: 6 }}
-      >
+      <Container as='main' id='paaosio' maxW='6xl' py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
         <Flex
-          justify="space-between"
+          justify='space-between'
           align={{ base: 'start', md: 'center' }}
           mb={{ base: 6, md: 8 }}
           direction={{ base: 'column', md: 'row' }}
           gap={{ base: 4, md: 0 }}
         >
-          <Heading as="h1" size={{ base: 'lg', md: 'xl' }} color="fg.heading">
+          <Heading as='h1' size={{ base: 'lg', md: 'xl' }} color='fg.heading'>
             {NOTE_SECTIONS[category].pageTitle}
           </Heading>
           <Button
-            colorPalette="ink"
+            colorPalette='ink'
             onClick={handleCreateNote}
             size={{ base: 'lg', md: 'md' }}
-            minH="44px"
+            minH='44px'
             w={{ base: 'full', md: 'auto' }}
           >
             <Plus size={20} aria-hidden />
@@ -257,46 +223,38 @@ export default function NotesList({
 
         <input
           ref={importInputRef}
-          type="file"
-          accept=".md,text/markdown,text/plain"
+          type='file'
+          accept='.md,text/markdown,text/plain'
           hidden
-          onChange={event => void handleImportFile(event.target.files?.[0])}
+          onChange={(event) => void handleImportFile(event.target.files?.[0])}
         />
 
         <NotesSearchInput
           value={state.searchQuery}
-          onChange={searchQuery =>
-            dispatch({ type: 'SET_SEARCH', searchQuery })
-          }
+          onChange={(searchQuery) => dispatch({ type: 'SET_SEARCH', searchQuery })}
         />
 
         {state.isLoading ? (
           <NotesListSkeleton />
         ) : state.notes.length === 0 ? (
-          <Box textAlign="center" py={20}>
-            <Text fontSize="lg" color="fg.inkStrong">
+          <Box textAlign='center' py={20}>
+            <Text fontSize='lg' color='fg.inkStrong'>
               Ei vielä muistiinpanoja
             </Text>
           </Box>
         ) : filteredNotes.length === 0 ? (
-          <Box as="output" display="block" textAlign="center" py={20}>
-            <Text fontSize="lg" color="fg.inkStrong">
+          <Box as='output' display='block' textAlign='center' py={20}>
+            <Text fontSize='lg' color='fg.inkStrong'>
               {`Ei hakutuloksia haulle "${state.searchQuery}"`}
             </Text>
-            <Text fontSize="sm" color="fg.ink" mt={2}>
-              Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki
-              muistiinpanot
+            <Text fontSize='sm' color='fg.ink' mt={2}>
+              Kokeile eri hakusanoja tai tyhjennä haku nähdäksesi kaikki muistiinpanot
             </Text>
           </Box>
         ) : (
           <SimpleGrid columns={{ base: 1, md: 2, lg: 3 }} gap={6}>
-            {filteredNotes.map(note => (
-              <NoteCard
-                key={note.id}
-                note={note}
-                onEdit={handleEditNote}
-                onDelete={handleRequestDeleteNote}
-              />
+            {filteredNotes.map((note) => (
+              <NoteCard key={note.id} note={note} onEdit={handleEditNote} onDelete={handleRequestDeleteNote} />
             ))}
           </SimpleGrid>
         )}
@@ -315,8 +273,8 @@ export default function NotesList({
       {pendingDelete && (
         <ConfirmDialog
           open
-          title="Poista muistiinpano?"
-          description="Muistiinpano poistetaan pysyvästi. Hanki ensin varmuuskopio, jos haluat tallentaa sen."
+          title='Poista muistiinpano?'
+          description='Muistiinpano poistetaan pysyvästi. Hanki ensin varmuuskopio, jos haluat tallentaa sen.'
           onClose={() => setPendingDelete(null)}
           onConfirm={handleConfirmDeleteNote}
         />

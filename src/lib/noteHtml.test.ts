@@ -11,10 +11,7 @@ Object.assign(globalThis, {
 });
 
 test('ul and ul.task-list export the same list structure as before', () => {
-  assert.equal(
-    convertNoteHtmlToMarkdown('<ul><li>yksi</li><li>kaksi</li></ul>'),
-    '- yksi\n- kaksi'
-  );
+  assert.equal(convertNoteHtmlToMarkdown('<ul><li>yksi</li><li>kaksi</li></ul>'), '- yksi\n- kaksi');
   assert.equal(
     convertNoteHtmlToMarkdown(
       '<ul class="task-list">' +
@@ -22,17 +19,14 @@ test('ul and ul.task-list export the same list structure as before', () => {
         '<input type="checkbox"><p>tehtävä</p></li>' +
         '<li class="task-item" data-checked="true">' +
         '<input type="checkbox" checked><p>valmis</p></li>' +
-        '</ul>'
+        '</ul>',
     ),
-    '- [ ] tehtävä\n- [x] valmis'
+    '- [ ] tehtävä\n- [x] valmis',
   );
 });
 
 test('strike stays markdown strike, underline and strong stay distinct', () => {
   assert.equal(convertNoteHtmlToMarkdown('<s>hello</s>'), '~~hello~~');
   assert.equal(convertNoteHtmlToMarkdown('<u>hello</u>'), 'hello');
-  assert.equal(
-    convertNoteHtmlToMarkdown('<strong>hello</strong>'),
-    '**hello**'
-  );
+  assert.equal(convertNoteHtmlToMarkdown('<strong>hello</strong>'), '**hello**');
 });

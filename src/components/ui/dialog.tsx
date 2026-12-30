@@ -21,13 +21,13 @@ export function DialogContent({
     <Portal disabled={!portalled} container={portalRef}>
       {backdrop && <ChakraDialog.Backdrop />}
       <ChakraDialog.Positioner
-        display="flex"
-        alignItems="center"
-        justifyContent="center"
+        display='flex'
+        alignItems='center'
+        justifyContent='center'
         p={{ base: 0, md: 4 }}
-        h="100vh"
-        maxH="100vh"
-        overflow="hidden"
+        h='100vh'
+        maxH='100vh'
+        overflow='hidden'
       >
         <ChakraDialog.Content ref={ref} {...rest} asChild={false}>
           {children}
@@ -43,13 +43,7 @@ type DialogCloseTriggerProps = ChakraDialog.CloseTriggerProps & {
 
 export function DialogCloseTrigger({ ref, ...props }: DialogCloseTriggerProps) {
   return (
-    <ChakraDialog.CloseTrigger
-      position="absolute"
-      top="2"
-      insetEnd="2"
-      {...props}
-      asChild
-    >
+    <ChakraDialog.CloseTrigger position='absolute' top='2' insetEnd='2' {...props} asChild>
       <CloseButton
         size={{ base: 'md', md: 'sm' }}
         minH={{ base: '44px', md: 'auto' }}

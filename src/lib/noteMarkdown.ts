@@ -7,15 +7,10 @@ export interface ParsedImportedNote {
 }
 
 const PAPER_EXPORT_HEADING = '# Paperi - Muistiinpanot';
-const META_LINE =
-  /^\*\*(Kategoria|Luotu|Päivitetty|Viimeksi avattu):\*\*\s*(.*)$/;
+const META_LINE = /^\*\*(Kategoria|Luotu|Päivitetty|Viimeksi avattu):\*\*\s*(.*)$/;
 
 function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
+  return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 }
 
 function parseCategory(label: string): NoteCategory {
@@ -37,19 +32,12 @@ export function convertInlineMarkdownToHtml(text: string): string {
     return token;
   };
 
-  let source = text.replace(/`([^`]+)`/g, (_, code: string) =>
-    stash(`<code>${escapeHtml(code)}</code>`)
-  );
-  source = source.replace(
-    /\[([^\]]+)\]\(([^)]+)\)/g,
-    (_, label: string, href: string) => {
-      const safeHref = href.trim();
-      if (!isSafeHref(safeHref)) return escapeHtml(label);
-      return stash(
-        `<a href="${escapeHtml(safeHref)}">${convertInlineMarkdownToHtml(label)}</a>`
-      );
-    }
-  );
+  let source = text.replace(/`([^`]+)`/g, (_, code: string) => stash(`<code>${escapeHtml(code)}</code>`));
+  source = source.replace(/\[([^\]]+)\]\(([^)]+)\)/g, (_, label: string, href: string) => {
+    const safeHref = href.trim();
+    if (!isSafeHref(safeHref)) return escapeHtml(label);
+    return stash(`<a href="${escapeHtml(safeHref)}">${convertInlineMarkdownToHtml(label)}</a>`);
+  });
   source = escapeHtml(source);
   source = source.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
   source = source.replace(/~~([^~]+)~~/g, '<s>$1</s>');
@@ -143,9 +131,7 @@ export function convertMarkdownToNoteHtml(markdown: string): string {
         quote.push((lines[index] ?? '').replace(/^>\s?/, ''));
         index += 1;
       }
-      blocks.push(
-        `<blockquote><p>${convertInlineMarkdownToHtml(quote.join(' '))}</p></blockquote>`
-      );
+      blocks.push(`<blockquote><p>${convertInlineMarkdownToHtml(quote.join(' '))}</p></blockquote>`);
       continue;
     }
 
@@ -159,7 +145,7 @@ export function convertMarkdownToNoteHtml(markdown: string): string {
         if (!item || item.ordered !== ordered || item.task !== task) break;
         if (task) {
           items.push(
-            `<li class="task-item" data-checked="${item.checked ? 'true' : 'false'}"><p>${item.html}</p></li>`
+            `<li class="task-item" data-checked="${item.checked ? 'true' : 'false'}"><p>${item.html}</p></li>`,
           );
         } else {
           items.push(`<li><p>${item.html}</p></li>`);
@@ -186,13 +172,7 @@ export function convertMarkdownToNoteHtml(markdown: string): string {
     index += 1;
     while (index < lines.length) {
       const next = lines[index] ?? '';
-      if (
-        !next.trim() ||
-        headingHtml(next) ||
-        listItemHtml(next) ||
-        next.startsWith('>') ||
-        next.startsWith('```')
-      ) {
+      if (!next.trim() || headingHtml(next) || listItemHtml(next) || next.startsWith('>') || next.startsWith('```')) {
         break;
       }
       paragraph.push(next);
@@ -265,29 +245,22 @@ function parseLooseMarkdown(markdown: string): ParsedImportedNote[] {
  * Parses Paperi Markdown export (`buildNotesMarkdownExport`) and, as a
  * fallback, a single Markdown document.
  */
-export function parseNotesMarkdownImport(
-  markdown: string
-): ParsedImportedNote[] {
+export function parseNotesMarkdownImport(markdown: string): ParsedImportedNote[] {
   const text = markdown.replace(/\r\n/g, '\n').trim();
   if (!text) return [];
 
-  const looksLikeExport =
-    text.includes(PAPER_EXPORT_HEADING) || /^##\s+/m.test(text);
+  const looksLikeExport = text.includes(PAPER_EXPORT_HEADING) || /^##\s+/m.test(text);
   if (!looksLikeExport) {
     return parseLooseMarkdown(text);
   }
 
-  const withoutHeading = text.startsWith(PAPER_EXPORT_HEADING)
-    ? text.slice(PAPER_EXPORT_HEADING.length)
-    : text;
+  const withoutHeading = text.startsWith(PAPER_EXPORT_HEADING) ? text.slice(PAPER_EXPORT_HEADING.length) : text;
   const blocks = withoutHeading
     .split(/\n---\n/)
-    .map(block => block.trim())
+    .map((block) => block.trim())
     .filter(Boolean);
 
-  const notes = blocks
-    .map(parseExportNoteBlock)
-    .filter((note): note is ParsedImportedNote => note !== null);
+  const notes = blocks.map(parseExportNoteBlock).filter((note): note is ParsedImportedNote => note !== null);
 
   return notes.length > 0 ? notes : parseLooseMarkdown(text);
 }

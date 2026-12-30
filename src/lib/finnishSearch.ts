@@ -16,7 +16,7 @@ const PLACEHOLDERS: Record<string, string> = {
 export function normalizeFinnish(text: string): string {
   return text
     .toLowerCase()
-    .replace(KEEP, ch => PLACEHOLDERS[ch])
+    .replace(KEEP, (ch) => PLACEHOLDERS[ch])
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
     .replaceAll('\u0001', 'ä')
@@ -69,10 +69,8 @@ function tokenMatches(queryToken: string, words: string[]): boolean {
   const stem = stemFinnish(queryToken);
   const key = stem.length >= 4 ? stem.slice(0, STEM_PREFIX) : null;
   return words.some(
-    word =>
-      word.startsWith(queryToken) ||
-      (key !== null &&
-        (word.startsWith(key) || stemFinnish(word).startsWith(key)))
+    (word) =>
+      word.startsWith(queryToken) || (key !== null && (word.startsWith(key) || stemFinnish(word).startsWith(key))),
   );
 }
 
@@ -81,5 +79,5 @@ export function matchesFinnishQuery(text: string, query: string): boolean {
   const queryTokens = tokenize(query);
   if (queryTokens.length === 0) return true;
   const words = tokenize(text);
-  return queryTokens.every(token => tokenMatches(token, words));
+  return queryTokens.every((token) => tokenMatches(token, words));
 }

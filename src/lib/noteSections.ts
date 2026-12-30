@@ -26,8 +26,4 @@ export const NOTE_SECTIONS: Record<NoteSectionKey, NoteSectionLabels> = {
   },
 };
 
-export const NOTE_SECTION_ORDER: NoteSectionKey[] = [
-  'all',
-  'shared',
-  'private',
-];
+export const NOTE_SECTION_ORDER: NoteSectionKey[] = ['all', 'shared', 'private'];

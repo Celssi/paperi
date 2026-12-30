@@ -3,8 +3,7 @@ import { toaster } from '@/components/ui/toaster-instance';
 import { NoteImageError } from '@/lib/noteImage';
 import { compressImageFileAsBlob } from '@/lib/noteStorage';
 
-const STORAGE_UNAVAILABLE_MESSAGE =
-  'Kuvavarasto ei ole käytössä. Kuvia ei voi lisätä.';
+const STORAGE_UNAVAILABLE_MESSAGE = 'Kuvavarasto ei ole käytössä. Kuvia ei voi lisätä.';
 const STORAGE_UNAVAILABLE_TOAST_ID = 'storage-unavailable';
 
 /**
@@ -19,16 +18,11 @@ const STORAGE_UNAVAILABLE_TOAST_ID = 'storage-unavailable';
  * the ones its document no longer references (node removed, or upload failed
  * and the content was never saved).
  */
-export async function insertImageFiles(
-  editor: Editor,
-  files: File[],
-  pos?: number,
-  pendingObjectUrls?: Set<string>
-) {
+export async function insertImageFiles(editor: Editor, files: File[], pos?: number, pendingObjectUrls?: Set<string>) {
   if (files.length === 0) return;
 
   const prepared = await Promise.all(
-    files.map(async file => {
+    files.map(async (file) => {
       try {
         const blob = await compressImageFileAsBlob(file);
         if (!blob) {
@@ -42,7 +36,7 @@ export async function insertImageFiles(
       } catch (error) {
         return { kind: 'error' as const, error };
       }
-    })
+    }),
   );
 
   const sources: string[] = [];
@@ -56,10 +50,7 @@ export async function insertImageFiles(
       console.error('Image insert failed:', item.error);
       toaster.error({
         title: 'Kuvan lisääminen epäonnistui',
-        description:
-          item.error instanceof NoteImageError
-            ? item.error.message
-            : 'Kuvaa ei voitu käsitellä.',
+        description: item.error instanceof NoteImageError ? item.error.message : 'Kuvaa ei voitu käsitellä.',
       });
       continue;
     }
@@ -81,7 +72,7 @@ export async function insertImageFiles(
     return;
   }
 
-  const nodes = sources.map(src => ({ type: 'image', attrs: { src } }));
+  const nodes = sources.map((src) => ({ type: 'image', attrs: { src } }));
   if (pos === undefined) {
     editor.chain().focus().insertContent(nodes).run();
   } else {
@@ -121,18 +112,13 @@ export function addEditorLink(editor: Editor) {
     return;
   }
 
-  const url = window.prompt(
-    'Syötä URL-osoite tekstille "' + selectedText + '":'
-  );
+  const url = window.prompt('Syötä URL-osoite tekstille "' + selectedText + '":');
   if (!url) return;
   const finalUrl = url.startsWith('www.') ? 'https://' + url : url;
   editor.chain().focus().setLink({ href: finalUrl }).run();
 }
 
-export function removeCompletedTasks(
-  editor: Editor,
-  onChange?: (html: string) => void
-) {
+export function removeCompletedTasks(editor: Editor, onChange?: (html: string) => void) {
   const { tr, doc } = editor.state;
   const positionsToDelete: Array<{ from: number; to: number }> = [];
 
@@ -163,9 +149,7 @@ export function removeCompletedTasks(
 
     updatedDoc.descendants((node, pos) => {
       if (node.type.name === 'taskList') {
-        const hasTaskItems = node.content.content.some(
-          child => child.type.name === 'taskItem'
-        );
+        const hasTaskItems = node.content.content.some((child) => child.type.name === 'taskItem');
         if (!hasTaskItems) {
           emptyTaskLists.push({ from: pos, to: pos + node.nodeSize });
         }

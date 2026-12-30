@@ -34,8 +34,7 @@ function firestoreDataToNote(id: string, data: DocumentData): Note {
 const SNAPSHOT_OPTIONS = { serverTimestamps: 'estimate' } as const;
 
 /** Lists sort by real content edits only; opening a note never reorders. */
-const byUpdatedAtDesc = (a: Note, b: Note) =>
-  b.updatedAt.toMillis() - a.updatedAt.toMillis();
+const byUpdatedAtDesc = (a: Note, b: Note) => b.updatedAt.toMillis() - a.updatedAt.toMillis();
 
 const COLLECTIONS = {
   NOTES: 'notes',
@@ -50,14 +49,12 @@ export const createUser = async (userData: Omit<User, 'id' | 'createdAt'>) => {
       ...userData,
       createdAt: serverTimestamp(),
     },
-    { merge: true }
+    { merge: true },
   );
   return userRef.id;
 };
 
-export const createNote = async (
-  noteData: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>
-) => {
+export const createNote = async (noteData: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => {
   const notesRef = collection(db, COLLECTIONS.NOTES);
   const docRef = await addDoc(notesRef, {
     ...noteData,
@@ -67,10 +64,7 @@ export const createNote = async (
   return docRef.id;
 };
 
-export const updateNote = async (
-  noteId: string,
-  updates: Partial<Omit<Note, 'id' | 'createdAt' | 'createdBy'>>
-) => {
+export const updateNote = async (noteId: string, updates: Partial<Omit<Note, 'id' | 'createdAt' | 'createdBy'>>) => {
   const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
   await updateDoc(noteRef, {
     ...updates,
@@ -88,10 +82,7 @@ export const deleteNote = async (noteId: string) => {
  * into `users/{uid}/notes/{noteId}/` before the document itself is written.
  * Used by the editor's first save when the note has no id yet.
  */
-export const createNoteWithId = async (
-  noteId: string,
-  noteData: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>
-) => {
+export const createNoteWithId = async (noteId: string, noteData: Omit<Note, 'id' | 'createdAt' | 'updatedAt'>) => {
   const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
   await setDoc(noteRef, {
     ...noteData,
@@ -105,7 +96,7 @@ export const getUserNotes = (
   userId: string,
   category: NoteCategory | 'all' = 'all',
   callback: (notes: Note[]) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
 ) => {
   const reportError = (error: Error) => {
     console.error('Firestore notes subscription error:', error);
@@ -125,45 +116,43 @@ export const getUserNotes = (
       collection(db, COLLECTIONS.NOTES),
       where('createdBy', '==', userId),
       where('category', '==', 'private'),
-      orderBy('updatedAt', 'desc')
+      orderBy('updatedAt', 'desc'),
     );
 
     const unsubPrivate = onSnapshot(
       privateQuery,
-      snapshot => {
+      (snapshot) => {
         privateNotes = [];
-        snapshot.forEach(d => {
-          privateNotes.push(
-            firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
-          );
+        snapshot.forEach((d) => {
+          privateNotes.push(firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
         });
         mergeAndCallback();
       },
-      err => reportError(err as Error)
+      (err) => reportError(err as Error),
     );
 
     const sharedQuery = query(
       collection(db, COLLECTIONS.NOTES),
       where('category', '==', 'shared'),
-      orderBy('updatedAt', 'desc')
+      orderBy('updatedAt', 'desc'),
     );
 
     const unsubShared = onSnapshot(
       sharedQuery,
-      snapshot => {
+      (snapshot) => {
         sharedNotes = [];
-        snapshot.forEach(d => {
+        snapshot.forEach((d) => {
           sharedNotes.push(firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
         });
         mergeAndCallback();
       },
-      err => reportError(err as Error)
+      (err) => reportError(err as Error),
     );
 
     unsubscribers.push(unsubPrivate, unsubShared);
 
     return () => {
-      unsubscribers.forEach(unsub => unsub());
+      unsubscribers.forEach((unsub) => unsub());
     };
   } else {
     let q;
@@ -173,21 +162,17 @@ export const getUserNotes = (
         collection(db, COLLECTIONS.NOTES),
         where('createdBy', '==', userId),
         where('category', '==', 'private'),
-        orderBy('updatedAt', 'desc')
+        orderBy('updatedAt', 'desc'),
       );
     } else {
-      q = query(
-        collection(db, COLLECTIONS.NOTES),
-        where('category', '==', 'shared'),
-        orderBy('updatedAt', 'desc')
-      );
+      q = query(collection(db, COLLECTIONS.NOTES), where('category', '==', 'shared'), orderBy('updatedAt', 'desc'));
     }
 
     return onSnapshot(
       q,
-      snapshot => {
+      (snapshot) => {
         const notes: Note[] = [];
-        snapshot.forEach(d => {
+        snapshot.forEach((d) => {
           notes.push(firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
         });
 
@@ -195,7 +180,7 @@ export const getUserNotes = (
 
         callback(notes);
       },
-      err => reportError(err as Error)
+      (err) => reportError(err as Error),
     );
   }
 };
@@ -203,22 +188,22 @@ export const getUserNotes = (
 export const subscribeToNote = (
   noteId: string,
   callback: (note: Note | null) => void,
-  onError?: (error: Error) => void
+  onError?: (error: Error) => void,
 ) => {
   const noteRef = doc(db, COLLECTIONS.NOTES, noteId);
   return onSnapshot(
     noteRef,
-    snap => {
+    (snap) => {
       if (snap.exists()) {
         callback(firestoreDataToNote(snap.id, snap.data(SNAPSHOT_OPTIONS)));
       } else {
         callback(null);
       }
     },
-    err => {
+    (err) => {
       console.error('Firestore note subscription error:', err);
-      onError?.(err as Error);
-    }
+      onError?.(err);
+    },
   );
 };
 
@@ -233,29 +218,18 @@ const WRITE_BATCH_SIZE = 400;
 
 /** Notes the signed-in user created, including shared notes they own. */
 export const getNotesCreatedBy = async (userId: string): Promise<Note[]> => {
-  const snapshot = await getDocs(
-    query(collection(db, COLLECTIONS.NOTES), where('createdBy', '==', userId))
-  );
-  return snapshot.docs.map(d =>
-    firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
-  );
+  const snapshot = await getDocs(query(collection(db, COLLECTIONS.NOTES), where('createdBy', '==', userId)));
+  return snapshot.docs.map((d) => firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
 };
 
 /** Shared notes from other allowed users, which stay after account deletion. */
 export const getSharedNotes = async (): Promise<Note[]> => {
-  const snapshot = await getDocs(
-    query(collection(db, COLLECTIONS.NOTES), where('category', '==', 'shared'))
-  );
-  return snapshot.docs.map(d =>
-    firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS))
-  );
+  const snapshot = await getDocs(query(collection(db, COLLECTIONS.NOTES), where('category', '==', 'shared')));
+  return snapshot.docs.map((d) => firestoreDataToNote(d.id, d.data(SNAPSHOT_OPTIONS)));
 };
 
 export const getVisibleNotes = async (userId: string): Promise<Note[]> => {
-  const [owned, shared] = await Promise.all([
-    getNotesCreatedBy(userId),
-    getSharedNotes(),
-  ]);
+  const [owned, shared] = await Promise.all([getNotesCreatedBy(userId), getSharedNotes()]);
   const byId = new Map<string, Note>();
   for (const note of [...owned, ...shared]) {
     byId.set(note.id, note);

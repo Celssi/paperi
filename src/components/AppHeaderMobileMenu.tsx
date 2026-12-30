@@ -5,11 +5,7 @@ import { Download, LogOut, Upload, UserRound } from 'lucide-react';
 import Link from 'next/link';
 import type { User } from 'firebase/auth';
 import { NoteCategory } from '@/types';
-import {
-  NOTE_SECTION_ORDER,
-  NOTE_SECTIONS,
-  type NoteSectionKey,
-} from '@/lib/noteSections';
+import { NOTE_SECTION_ORDER, NOTE_SECTIONS, type NoteSectionKey } from '@/lib/noteSections';
 import {
   DrawerRoot,
   DrawerContent,
@@ -47,30 +43,21 @@ export function AppHeaderMobileMenu({
   menuId: string;
 }) {
   return (
-    <DrawerRoot
-      open={open}
-      placement="end"
-      onOpenChange={e => !e.open && onClose()}
-      ids={{ content: menuId }}
-    >
+    <DrawerRoot open={open} placement='end' onOpenChange={(e) => !e.open && onClose()} ids={{ content: menuId }}>
       <DrawerContent>
-        <DrawerCloseTrigger aria-label="Sulje valikko" />
-        <DrawerHeader borderBottomWidth="1px">
-          <VStack align="start" gap={2}>
-            <DrawerTitle fontSize="lg" fontWeight="bold">
+        <DrawerCloseTrigger aria-label='Sulje valikko' />
+        <DrawerHeader borderBottomWidth='1px'>
+          <VStack align='start' gap={2}>
+            <DrawerTitle fontSize='lg' fontWeight='bold'>
               Valikko
             </DrawerTitle>
             <HStack gap={3}>
-              <Avatar
-                size="sm"
-                name={user?.displayName || ''}
-                src={user?.photoURL || ''}
-              />
-              <VStack align="start" gap={0}>
-                <Text fontSize="sm" fontWeight="medium">
+              <Avatar size='sm' name={user?.displayName || ''} src={user?.photoURL || ''} />
+              <VStack align='start' gap={0}>
+                <Text fontSize='sm' fontWeight='medium'>
                   {user?.displayName || 'Käyttäjä'}
                 </Text>
-                <Text fontSize="xs" color="fg.ink">
+                <Text fontSize='xs' color='fg.ink'>
                   {user?.email}
                 </Text>
               </VStack>
@@ -79,13 +66,8 @@ export function AppHeaderMobileMenu({
         </DrawerHeader>
 
         <DrawerBody pt={6}>
-          <VStack align="start" gap={4} w="full">
-            <Text
-              fontSize="sm"
-              fontWeight="semibold"
-              color="fg.ink"
-              textTransform="uppercase"
-            >
+          <VStack align='start' gap={4} w='full'>
+            <Text fontSize='sm' fontWeight='semibold' color='fg.ink' textTransform='uppercase'>
               Muistiinpanot
             </Text>
 
@@ -94,11 +76,11 @@ export function AppHeaderMobileMenu({
                 key={key}
                 variant={activeTab === key ? 'solid' : 'ghost'}
                 colorPalette={activeTab === key ? 'ink' : 'gray'}
-                justifyContent="flex-start"
-                w="full"
+                justifyContent='flex-start'
+                w='full'
                 onClick={() => onTabClick(key)}
-                size="lg"
-                minH="44px"
+                size='lg'
+                minH='44px'
                 aria-current={activeTab === key ? 'page' : undefined}
               >
                 {NOTE_SECTIONS[key].drawerLabel}
@@ -111,12 +93,12 @@ export function AppHeaderMobileMenu({
                   onExportMarkdown();
                   onClose();
                 }}
-                w="full"
-                justifyContent="flex-start"
-                size="lg"
-                minH="44px"
-                variant="outline"
-                colorPalette="ink"
+                w='full'
+                justifyContent='flex-start'
+                size='lg'
+                minH='44px'
+                variant='outline'
+                colorPalette='ink'
                 mt={2}
               >
                 <Download size={16} />
@@ -130,12 +112,12 @@ export function AppHeaderMobileMenu({
                   onImportMarkdown();
                   onClose();
                 }}
-                w="full"
-                justifyContent="flex-start"
-                size="lg"
-                minH="44px"
-                variant="outline"
-                colorPalette="ink"
+                w='full'
+                justifyContent='flex-start'
+                size='lg'
+                minH='44px'
+                variant='outline'
+                colorPalette='ink'
               >
                 <Upload size={16} />
                 Tuo Markdown
@@ -144,14 +126,14 @@ export function AppHeaderMobileMenu({
 
             <Button
               asChild
-              w="full"
-              justifyContent="flex-start"
-              size="lg"
-              minH="44px"
-              variant="ghost"
-              colorPalette="ink"
+              w='full'
+              justifyContent='flex-start'
+              size='lg'
+              minH='44px'
+              variant='ghost'
+              colorPalette='ink'
             >
-              <Link href="/tili" onClick={onClose}>
+              <Link href='/tili' onClick={onClose}>
                 <UserRound size={16} />
                 Tili
               </Link>
@@ -159,14 +141,14 @@ export function AppHeaderMobileMenu({
 
             <Button
               asChild
-              w="full"
-              justifyContent="flex-start"
-              size="lg"
-              minH="44px"
-              variant="ghost"
-              colorPalette="ink"
+              w='full'
+              justifyContent='flex-start'
+              size='lg'
+              minH='44px'
+              variant='ghost'
+              colorPalette='ink'
             >
-              <Link href="/tietosuoja" onClick={onClose}>
+              <Link href='/tietosuoja' onClick={onClose}>
                 Tietosuoja
               </Link>
             </Button>
@@ -177,12 +159,12 @@ export function AppHeaderMobileMenu({
                   onInstall?.();
                   onClose();
                 }}
-                w="full"
-                justifyContent="flex-start"
-                size="lg"
-                minH="44px"
-                colorPalette="ink"
-                variant="outline"
+                w='full'
+                justifyContent='flex-start'
+                size='lg'
+                minH='44px'
+                colorPalette='ink'
+                variant='outline'
                 mt={4}
               >
                 <Download size={16} />
@@ -190,28 +172,22 @@ export function AppHeaderMobileMenu({
               </Button>
             )}
 
-            <Box borderTop="1px" borderColor="border" w="full" pt={4} mt={6}>
-              <Text
-                fontSize="sm"
-                fontWeight="semibold"
-                color="fg.ink"
-                textTransform="uppercase"
-                mb={2}
-              >
+            <Box borderTop='1px' borderColor='border' w='full' pt={4} mt={6}>
+              <Text fontSize='sm' fontWeight='semibold' color='fg.ink' textTransform='uppercase' mb={2}>
                 Teema
               </Text>
               <ColorModeButtonGroup />
             </Box>
 
-            <Box borderTop="1px" borderColor="border" w="full" pt={4}>
+            <Box borderTop='1px' borderColor='border' w='full' pt={4}>
               <Button
-                variant="ghost"
+                variant='ghost'
                 onClick={onSignOut}
-                w="full"
-                justifyContent="flex-start"
-                size="lg"
-                minH="44px"
-                colorPalette="red"
+                w='full'
+                justifyContent='flex-start'
+                size='lg'
+                minH='44px'
+                colorPalette='red'
               >
                 <LogOut size={16} />
                 Kirjaudu ulos

@@ -1,22 +1,10 @@
 'use client';
 
-import {
-  useReducer,
-  useCallback,
-  useRef,
-  useEffect,
-  useLayoutEffect,
-} from 'react';
+import { useReducer, useCallback, useRef, useEffect, useLayoutEffect } from 'react';
 import { toaster } from '@/components/ui/toaster-instance';
 import { useAuth } from '@/context/AuthContext';
 import { Note, NoteCategory } from '@/types';
-import {
-  createNote,
-  updateNote,
-  subscribeToNote,
-  updateLastOpened,
-  createNoteWithId,
-} from '@/lib/firestore';
+import { createNote, updateNote, subscribeToNote, updateLastOpened, createNoteWithId } from '@/lib/firestore';
 import {
   MAX_SAVEABLE_NOTE_BYTES,
   findBlobImageSources,
@@ -24,11 +12,7 @@ import {
   noteByteSize,
   replaceImageSources,
 } from '@/lib/noteImage';
-import {
-  generateImageId,
-  deleteUploadedImages,
-  uploadNoteImage,
-} from '@/lib/noteStorage';
+import { generateImageId, deleteUploadedImages, uploadNoteImage } from '@/lib/noteStorage';
 import { getNoteStorage } from '@/lib/firebase';
 
 const NOTE_TOO_LARGE_TOAST_ID = 'note-too-large';
@@ -59,10 +43,7 @@ type EditorAction =
     }
   | { type: 'SAVE_COMPLETE' };
 
-export function getNoteEditorInitialState(
-  note: Note | null | undefined,
-  defaultCategory: NoteCategory
-): EditorState {
+export function getNoteEditorInitialState(note: Note | null | undefined, defaultCategory: NoteCategory): EditorState {
   if (note) {
     return {
       title: note.title,
@@ -115,11 +96,7 @@ function editorReducer(state: EditorState, action: EditorAction): EditorState {
   }
 }
 
-export function useNoteEditor(
-  initialState: EditorState,
-  noteId: string | null,
-  onClose: () => void
-) {
+export function useNoteEditor(initialState: EditorState, noteId: string | null, onClose: () => void) {
   const [state, dispatch] = useReducer(editorReducer, initialState);
   const { user } = useAuth();
 
@@ -136,13 +113,13 @@ export function useNoteEditor(
   useEffect(() => {
     if (!noteId) return;
 
-    updateLastOpened(noteId).catch(error => {
+    updateLastOpened(noteId).catch((error) => {
       console.error('Failed to update lastOpened:', error);
     });
 
     const unsubscribe = subscribeToNote(
       noteId,
-      updatedNote => {
+      (updatedNote) => {
         if (updatedNote === null) {
           toaster.info({
             title: 'Muistiinpano poistettu',
@@ -157,8 +134,7 @@ export function useNoteEditor(
 
         const shouldUpdateContent = isSharedNote
           ? !current.isSaving && !isTypingRef.current
-          : !current.isEditMode ||
-            (!current.hasChanges && !current.isSaving && !isTypingRef.current);
+          : !current.isEditMode || (!current.hasChanges && !current.isSaving && !isTypingRef.current);
 
         const syncAction: Extract<EditorAction, { type: 'SYNC_REMOTE' }> = {
           type: 'SYNC_REMOTE',
@@ -177,21 +153,16 @@ export function useNoteEditor(
           syncAction.category = updatedNote.category;
         }
 
-        if (
-          syncAction.title !== undefined ||
-          syncAction.content !== undefined ||
-          syncAction.category !== undefined
-        ) {
+        if (syncAction.title !== undefined || syncAction.content !== undefined || syncAction.category !== undefined) {
           dispatch(syncAction);
         }
       },
       () => {
         toaster.error({
           title: 'Virhe',
-          description:
-            'Muistiinpanon kuuntelu epäonnistui. Tarkista verkko tai oikeudet.',
+          description: 'Muistiinpanon kuuntelu epäonnistui. Tarkista verkko tai oikeudet.',
         });
-      }
+      },
     );
 
     return unsubscribe;
@@ -243,12 +214,7 @@ export function useNoteEditor(
           const imageId = generateImageId();
           // A failed upload must stop the rest so the note never stores a partial set of new URLs.
           // react-doctor-disable-next-line react-doctor/async-await-in-loop
-          const downloadUrl = await uploadNoteImage(
-            user!.uid,
-            noteId,
-            src,
-            imageId
-          );
+          const downloadUrl = await uploadNoteImage(user!.uid, noteId, src, imageId);
           mapping.set(src, downloadUrl);
           uploadedImageIds.push(imageId);
         }
@@ -265,12 +231,7 @@ export function useNoteEditor(
           const imageId = generateImageId();
           // A failed upload must stop the rest so the note never stores a partial set of new URLs.
           // react-doctor-disable-next-line react-doctor/async-await-in-loop
-          const downloadUrl = await uploadNoteImage(
-            user!.uid,
-            noteId,
-            blob,
-            imageId
-          );
+          const downloadUrl = await uploadNoteImage(user!.uid, noteId, blob, imageId);
           mapping.set(src, downloadUrl);
           uploadedImageIds.push(imageId);
         }
@@ -283,16 +244,11 @@ export function useNoteEditor(
 
       return replaceImageSources(content, mapping);
     },
-    [user]
+    [user],
   );
 
   const autoSave = useCallback(
-    async (
-      forceTitle?: string,
-      forceContent?: string,
-      forceCategory?: NoteCategory,
-      allowViewMode?: boolean
-    ) => {
+    async (forceTitle?: string, forceContent?: string, forceCategory?: NoteCategory, allowViewMode?: boolean) => {
       if (!user || state.isSaving || (!state.isEditMode && !allowViewMode)) {
         return;
       }
@@ -301,10 +257,8 @@ export function useNoteEditor(
       const wasTitleInputFocused = activeElement === titleInputRef.current;
 
       const currentTitle = forceTitle !== undefined ? forceTitle : state.title;
-      const currentContent =
-        forceContent !== undefined ? forceContent : state.content;
-      const currentCategory =
-        forceCategory !== undefined ? forceCategory : state.category;
+      const currentContent = forceContent !== undefined ? forceContent : state.content;
+      const currentCategory = forceCategory !== undefined ? forceCategory : state.category;
 
       const noteFields = {
         title: currentTitle.trim() || 'Nimetön',
@@ -319,8 +273,7 @@ export function useNoteEditor(
       let newNoteIdForUpload: string | null = null;
       if (getNoteStorage()) {
         const hasLocalImages =
-          findDataImageSources(currentContent).length > 0 ||
-          findBlobImageSources(currentContent).length > 0;
+          findDataImageSources(currentContent).length > 0 || findBlobImageSources(currentContent).length > 0;
         if (hasLocalImages) {
           // A note without an id yet needs one before its images can be
           // uploaded, because the Storage path is per note. The id is chosen
@@ -328,10 +281,7 @@ export function useNoteEditor(
           // is written until every upload has succeeded.
           const noteIdForUpload = state.currentNoteId ?? generateImageId();
           try {
-            savedContent = await uploadLocalImages(
-              currentContent,
-              noteIdForUpload
-            );
+            savedContent = await uploadLocalImages(currentContent, noteIdForUpload);
             if (!state.currentNoteId) {
               newNoteIdForUpload = noteIdForUpload;
             }
@@ -351,16 +301,12 @@ export function useNoteEditor(
       // save error. Changes stay unsaved until the note shrinks. With a
       // bucket configured images live in Storage, so the text itself stays
       // small and this limit only guards the no-bucket base64 fallback.
-      if (
-        !getNoteStorage() &&
-        noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES
-      ) {
+      if (!getNoteStorage() && noteByteSize(noteFields) > MAX_SAVEABLE_NOTE_BYTES) {
         if (!toaster.isVisible(NOTE_TOO_LARGE_TOAST_ID)) {
           toaster.error({
             id: NOTE_TOO_LARGE_TOAST_ID,
             title: 'Muistiinpano on liian suuri',
-            description:
-              'Muutoksia ei tallennettu. Poista kuvia tai lyhennä sisältöä.',
+            description: 'Muutoksia ei tallennettu. Poista kuvia tai lyhennä sisältöä.',
           });
         }
         return;
@@ -397,8 +343,7 @@ export function useNoteEditor(
         dispatch({ type: 'SET_IS_SAVING', isSaving: false });
         toaster.error({
           title: 'Virhe',
-          description:
-            'Automaattinen tallennus epäonnistui. Yritä tallentaa manuaalisesti.',
+          description: 'Automaattinen tallennus epäonnistui. Yritä tallentaa manuaalisesti.',
         });
       } finally {
         if (wasTitleInputFocused && titleInputRef.current) {
@@ -413,7 +358,7 @@ export function useNoteEditor(
         }
       }
     },
-    [user, state, uploadLocalImages]
+    [user, state, uploadLocalImages],
   );
 
   const enterEditMode = useCallback(() => {
@@ -436,8 +381,7 @@ export function useNoteEditor(
       const isCheckboxChange =
         !state.isEditMode &&
         state.content !== newContent &&
-        (newContent.includes('data-checked="true"') ||
-          newContent.includes('data-checked="false"'));
+        (newContent.includes('data-checked="true"') || newContent.includes('data-checked="false"'));
 
       if (!state.isEditMode && !isCheckboxChange) return;
 
@@ -461,16 +405,12 @@ export function useNoteEditor(
         }, 500);
       }
 
-      const autoSaveDelay = isCheckboxChange
-        ? 100
-        : state.category === 'shared'
-          ? 400
-          : 800;
+      const autoSaveDelay = isCheckboxChange ? 100 : state.category === 'shared' ? 400 : 800;
       debounceTimeoutRef.current = setTimeout(() => {
-        autoSave(undefined, newContent, undefined, isCheckboxChange);
+        void autoSave(undefined, newContent, undefined, isCheckboxChange);
       }, autoSaveDelay);
     },
-    [autoSave, state.isEditMode, state.category, state.content]
+    [autoSave, state.isEditMode, state.category, state.content],
   );
 
   const handleTitleChange = useCallback(
@@ -494,10 +434,10 @@ export function useNoteEditor(
 
       const titleAutoSaveDelay = state.category === 'shared' ? 600 : 1200;
       debounceTimeoutRef.current = setTimeout(() => {
-        autoSave(newTitle, undefined, undefined);
+        void autoSave(newTitle, undefined, undefined);
       }, titleAutoSaveDelay);
     },
-    [autoSave, state.isEditMode, state.category]
+    [autoSave, state.isEditMode, state.category],
   );
 
   const handleCategoryChange = useCallback(
@@ -512,10 +452,10 @@ export function useNoteEditor(
       }
 
       debounceTimeoutRef.current = setTimeout(() => {
-        autoSave(undefined, undefined, newCategory);
+        void autoSave(undefined, undefined, newCategory);
       }, 500);
     },
-    [autoSave, state.isEditMode]
+    [autoSave, state.isEditMode],
   );
 
   const handleClose = useCallback(async () => {

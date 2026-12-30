@@ -19,11 +19,7 @@ import { Menu as MenuIcon, Download } from 'lucide-react';
 import { toaster } from '@/components/ui/toaster-instance';
 import { useAuth } from '@/context/AuthContext';
 import { NoteCategory } from '@/types';
-import {
-  NOTE_SECTION_ORDER,
-  NOTE_SECTIONS,
-  type NoteSectionKey,
-} from '@/lib/noteSections';
+import { NOTE_SECTION_ORDER, NOTE_SECTIONS, type NoteSectionKey } from '@/lib/noteSections';
 import { AppHeaderMobileMenu } from '@/components/AppHeaderMobileMenu';
 import { AppHeaderUserMenu } from '@/components/AppHeaderUserMenu';
 
@@ -73,28 +69,13 @@ export default function AppHeader({
 
   return (
     <>
-      <Box
-        as="header"
-        w="full"
-        bg="bg"
-        borderBottom="1px"
-        borderColor="border"
-        position="sticky"
-        top={0}
-        zIndex={100}
-      >
-        <Container maxW="6xl" px={{ base: 3, md: 6 }}>
-          <Flex align="center" justify="space-between" py={{ base: 3, md: 4 }}>
+      <Box as='header' w='full' bg='bg' borderBottom='1px' borderColor='border' position='sticky' top={0} zIndex={100}>
+        <Container maxW='6xl' px={{ base: 3, md: 6 }}>
+          <Flex align='center' justify='space-between' py={{ base: 3, md: 4 }}>
             <HStack gap={3}>
-              <Image
-                src="/icons/icon-96x96.png"
-                alt=""
-                width="32px"
-                height="32px"
-                borderRadius="full"
-              />
+              <Image src='/icons/icon-96x96.png' alt='' width='32px' height='32px' borderRadius='full' />
               {/* Brand, not the page heading: the list title is the h1. */}
-              <Heading as="p" size={{ base: 'md', md: 'lg' }} color="fg.ink">
+              <Heading as='p' size={{ base: 'md', md: 'lg' }} color='fg.ink'>
                 Paperi
               </Heading>
             </HStack>
@@ -103,16 +84,14 @@ export default function AppHeader({
               <HStack gap={4}>
                 <TabsRoot
                   value={activeTab}
-                  onValueChange={details =>
-                    onTabChange(details.value as NoteCategory | 'all')
-                  }
-                  variant="outline"
-                  colorPalette="ink"
-                  size="md"
+                  onValueChange={(details) => onTabChange(details.value as NoteCategory | 'all')}
+                  variant='outline'
+                  colorPalette='ink'
+                  size='md'
                 >
                   <TabsList gap={1} px={1} py={1}>
                     {NOTE_SECTION_ORDER.map((key: NoteSectionKey) => (
-                      <TabsTrigger key={key} value={key} fontSize="sm" px={4}>
+                      <TabsTrigger key={key} value={key} fontSize='sm' px={4}>
                         {NOTE_SECTIONS[key].tabLabel}
                       </TabsTrigger>
                     ))}
@@ -120,12 +99,7 @@ export default function AppHeader({
                 </TabsRoot>
 
                 {isInstallable && (
-                  <Button
-                    onClick={onInstall}
-                    size="md"
-                    colorPalette="ink"
-                    variant="outline"
-                  >
+                  <Button onClick={onInstall} size='md' colorPalette='ink' variant='outline'>
                     <Download size={16} />
                     Asenna sovellus
                   </Button>
@@ -143,14 +117,14 @@ export default function AppHeader({
             {isMobile && (
               <IconButton
                 onClick={onOpen}
-                variant="ghost"
-                aria-label="Avaa valikko"
-                aria-haspopup="dialog"
+                variant='ghost'
+                aria-label='Avaa valikko'
+                aria-haspopup='dialog'
                 aria-expanded={isOpen}
                 aria-controls={MOBILE_MENU_ID}
-                size="md"
-                minH="44px"
-                minW="44px"
+                size='md'
+                minH='44px'
+                minW='44px'
                 me={-1}
               >
                 <MenuIcon size={iconSize} aria-hidden />

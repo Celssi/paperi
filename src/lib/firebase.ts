@@ -7,7 +7,7 @@ import { getStorage } from 'firebase/storage';
 const apiKey = process.env.NEXT_PUBLIC_FIREBASE_API_KEY;
 if (!apiKey) {
   console.error(
-    'Firebase API key is missing. Set NEXT_PUBLIC_FIREBASE_API_KEY in .env (local) or Secret Manager (Cloud Run).'
+    'Firebase API key is missing. Set NEXT_PUBLIC_FIREBASE_API_KEY in .env (local) or Secret Manager (Cloud Run).',
   );
 }
 const firebaseConfig = {
@@ -42,9 +42,7 @@ export function getNoteStorage() {
 
 // Allowed emails from NEXT_PUBLIC_ALLOWED_EMAILS (comma-separated).
 const allowedEmailsEnv = process.env.NEXT_PUBLIC_ALLOWED_EMAILS ?? '';
-export const ALLOWED_EMAILS: string[] = allowedEmailsEnv
-  .split(',')
-  .flatMap(email => {
-    const trimmed = email.trim();
-    return trimmed ? [trimmed] : [];
-  });
+export const ALLOWED_EMAILS: string[] = allowedEmailsEnv.split(',').flatMap((email) => {
+  const trimmed = email.trim();
+  return trimmed ? [trimmed] : [];
+});

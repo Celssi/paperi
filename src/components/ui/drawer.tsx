@@ -9,14 +9,7 @@ interface DrawerContentProps extends ChakraDrawer.ContentProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-export function DrawerContent({
-  ref,
-  children,
-  portalled = true,
-  portalRef,
-  offset,
-  ...rest
-}: DrawerContentProps) {
+export function DrawerContent({ ref, children, portalled = true, portalRef, offset, ...rest }: DrawerContentProps) {
   return (
     <Portal disabled={!portalled} container={portalRef}>
       <ChakraDrawer.Positioner padding={offset}>
@@ -32,26 +25,10 @@ type DrawerCloseTriggerProps = ChakraDrawer.CloseTriggerProps & {
   ref?: Ref<HTMLButtonElement>;
 };
 
-export function DrawerCloseTrigger({
-  ref,
-  'aria-label': ariaLabel = 'Sulje',
-  ...props
-}: DrawerCloseTriggerProps) {
+export function DrawerCloseTrigger({ ref, 'aria-label': ariaLabel = 'Sulje', ...props }: DrawerCloseTriggerProps) {
   return (
-    <ChakraDrawer.CloseTrigger
-      position="absolute"
-      top="2"
-      insetEnd="2"
-      {...props}
-      asChild
-    >
-      <CloseButton
-        size="md"
-        minH="44px"
-        minW="44px"
-        aria-label={ariaLabel}
-        ref={ref}
-      />
+    <ChakraDrawer.CloseTrigger position='absolute' top='2' insetEnd='2' {...props} asChild>
+      <CloseButton size='md' minH='44px' minW='44px' aria-label={ariaLabel} ref={ref} />
     </ChakraDrawer.CloseTrigger>
   );
 }

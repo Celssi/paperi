@@ -36,19 +36,19 @@ function EditorToolbarButton({
   return (
     <IconButton
       aria-label={ariaLabel}
-      size="sm"
+      size='sm'
       // On phones the buttons share the toolbar width so all actions fit on
       // one row; from md up they keep their natural size.
       flex={{ base: 1, md: 'none' }}
       minW={{ base: 0, md: 9 }}
       variant={isActive ? 'solid' : 'ghost'}
       colorPalette={isActive ? 'ink' : 'gray'}
-      onClick={e => {
+      onClick={(e) => {
         e.preventDefault();
         e.stopPropagation();
         onClick();
       }}
-      onMouseDown={e => {
+      onMouseDown={(e) => {
         e.preventDefault();
       }}
       disabled={disabled}
@@ -65,16 +65,11 @@ type TipTapToolbarProps = {
   onRemoveCompletedTasks: () => void;
 };
 
-export default function TipTapToolbar({
-  editor,
-  onAddLink,
-  onAddImages,
-  onRemoveCompletedTasks,
-}: TipTapToolbarProps) {
+export default function TipTapToolbar({ editor, onAddLink, onAddImages, onRemoveCompletedTasks }: TipTapToolbarProps) {
   const imageInputRef = useRef<HTMLInputElement>(null);
 
   let hasCompletedTask = false;
-  editor.state.doc.descendants(node => {
+  editor.state.doc.descendants((node) => {
     if (node.type.name === 'taskItem') {
       const attrs = node.attrs as { checked?: boolean };
       if (attrs.checked === true) {
@@ -86,22 +81,12 @@ export default function TipTapToolbar({
   });
 
   return (
-    <Box
-      p={{ base: 0, md: 2 }}
-      borderBottom="1px"
-      borderColor="border"
-      flexShrink={0}
-    >
-      <HStack
-        w="100%"
-        gap={{ base: 0.5, md: 1 }}
-        wrap={{ base: 'nowrap', md: 'wrap' }}
-        justify="start"
-      >
+    <Box p={{ base: 0, md: 2 }} borderBottom='1px' borderColor='border' flexShrink={0}>
+      <HStack w='100%' gap={{ base: 0.5, md: 1 }} wrap={{ base: 'nowrap', md: 'wrap' }} justify='start'>
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleBold().run()}
           isActive={editor.isActive('bold')}
-          ariaLabel="Lihavoi"
+          ariaLabel='Lihavoi'
         >
           <Bold size={16} />
         </EditorToolbarButton>
@@ -109,7 +94,7 @@ export default function TipTapToolbar({
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleItalic().run()}
           isActive={editor.isActive('italic')}
-          ariaLabel="Kursivoi"
+          ariaLabel='Kursivoi'
         >
           <Italic size={16} />
         </EditorToolbarButton>
@@ -117,34 +102,27 @@ export default function TipTapToolbar({
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleStrike().run()}
           isActive={editor.isActive('strike')}
-          ariaLabel="Yliviivaus"
+          ariaLabel='Yliviivaus'
         >
           <Strikethrough size={16} />
         </EditorToolbarButton>
 
-        <EditorToolbarButton
-          onClick={onAddLink}
-          isActive={editor.isActive('link')}
-          ariaLabel="Linkki"
-        >
+        <EditorToolbarButton onClick={onAddLink} isActive={editor.isActive('link')} ariaLabel='Linkki'>
           <LinkIcon size={16} />
         </EditorToolbarButton>
 
-        <EditorToolbarButton
-          onClick={() => imageInputRef.current?.click()}
-          ariaLabel="Lisää kuva"
-        >
+        <EditorToolbarButton onClick={() => imageInputRef.current?.click()} ariaLabel='Lisää kuva'>
           <ImagePlus size={16} />
         </EditorToolbarButton>
         <input
           ref={imageInputRef}
-          type="file"
+          type='file'
           accept={ALLOWED_IMAGE_TYPES.join(',')}
           multiple
           hidden
-          aria-hidden="true"
+          aria-hidden='true'
           tabIndex={-1}
-          onChange={event => {
+          onChange={(event) => {
             const files = Array.from(event.target.files ?? []);
             // Reset so picking the same file again still fires onChange.
             event.target.value = '';
@@ -152,16 +130,12 @@ export default function TipTapToolbar({
           }}
         />
 
-        <Separator
-          orientation="vertical"
-          height={{ base: '20px', md: '24px' }}
-          flexShrink={0}
-        />
+        <Separator orientation='vertical' height={{ base: '20px', md: '24px' }} flexShrink={0} />
 
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleBulletList().run()}
           isActive={editor.isActive('bulletList')}
-          ariaLabel="Luettelomerkkeillä"
+          ariaLabel='Luettelomerkkeillä'
         >
           <List size={16} />
         </EditorToolbarButton>
@@ -169,7 +143,7 @@ export default function TipTapToolbar({
         <EditorToolbarButton
           onClick={() => editor.chain().focus().toggleOrderedList().run()}
           isActive={editor.isActive('orderedList')}
-          ariaLabel="Numeroidulla listalla"
+          ariaLabel='Numeroidulla listalla'
         >
           <ListOrdered size={16} />
         </EditorToolbarButton>
@@ -183,29 +157,25 @@ export default function TipTapToolbar({
             }
           }}
           isActive={editor.isActive('taskList')}
-          ariaLabel="Tehtävälista"
+          ariaLabel='Tehtävälista'
         >
           <CheckSquare size={16} />
         </EditorToolbarButton>
 
         <EditorToolbarButton
           onClick={onRemoveCompletedTasks}
-          ariaLabel="Poista valitut tehtävät"
+          ariaLabel='Poista valitut tehtävät'
           disabled={!hasCompletedTask}
         >
           <Trash2 size={16} />
         </EditorToolbarButton>
 
-        <Separator
-          orientation="vertical"
-          height={{ base: '20px', md: '24px' }}
-          flexShrink={0}
-        />
+        <Separator orientation='vertical' height={{ base: '20px', md: '24px' }} flexShrink={0} />
 
         <EditorToolbarButton
           onClick={() => editor.chain().focus().undo().run()}
           disabled={!editor.can().undo()}
-          ariaLabel="Kumoa"
+          ariaLabel='Kumoa'
         >
           <Undo size={16} />
         </EditorToolbarButton>
@@ -213,7 +183,7 @@ export default function TipTapToolbar({
         <EditorToolbarButton
           onClick={() => editor.chain().focus().redo().run()}
           disabled={!editor.can().redo()}
-          ariaLabel="Tee uudelleen"
+          ariaLabel='Tee uudelleen'
         >
           <Redo size={16} />
         </EditorToolbarButton>

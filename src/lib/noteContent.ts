@@ -6,7 +6,7 @@ const DEFAULT_DOCUMENT_HEADING = '# Paperi - Muistiinpanot';
 
 export function buildNotesMarkdownExport(
   notes: Note[],
-  options?: { documentHeading?: string; exportedAt?: Date }
+  options?: { documentHeading?: string; exportedAt?: Date },
 ): string {
   const documentHeading = options?.documentHeading ?? DEFAULT_DOCUMENT_HEADING;
   const exportedAt = options?.exportedAt ?? new Date();

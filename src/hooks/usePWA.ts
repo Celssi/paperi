@@ -19,9 +19,7 @@ function subscribeToStandaloneMode(callback: () => void) {
 
 function getIsInstalledSnapshot() {
   const isStandalone = window.matchMedia('(display-mode: standalone)').matches;
-  const isInWebAppiOS =
-    (window.navigator as Navigator & { standalone?: boolean }).standalone ===
-    true;
+  const isInWebAppiOS = (window.navigator as Navigator & { standalone?: boolean }).standalone === true;
   return isStandalone || isInWebAppiOS;
 }
 
@@ -30,13 +28,12 @@ function getIsInstalledServerSnapshot() {
 }
 
 export function usePWA() {
-  const [deferredPrompt, setDeferredPrompt] =
-    useState<BeforeInstallPromptEvent | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [isInstallable, setIsInstallable] = useState(false);
   const isInstalled = useSyncExternalStore(
     subscribeToStandaloneMode,
     getIsInstalledSnapshot,
-    getIsInstalledServerSnapshot
+    getIsInstalledServerSnapshot,
   );
 
   useEffect(() => {
@@ -60,10 +57,7 @@ export function usePWA() {
     window.addEventListener('appinstalled', handleAppInstalled);
 
     return () => {
-      window.removeEventListener(
-        'beforeinstallprompt',
-        handleBeforeInstallPrompt
-      );
+      window.removeEventListener('beforeinstallprompt', handleBeforeInstallPrompt);
       window.removeEventListener('appinstalled', handleAppInstalled);
     };
   }, []);

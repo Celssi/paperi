@@ -19,11 +19,7 @@ import {
   READ_ONLY_TOGGLE_META,
 } from './tiptapExtensions';
 import TipTapToolbar from './TipTapToolbar';
-import {
-  addEditorLink,
-  insertImageFiles,
-  removeCompletedTasks,
-} from './tiptapCommands';
+import { addEditorLink, insertImageFiles, removeCompletedTasks } from './tiptapCommands';
 import { getNoteStorage } from '@/lib/firebase';
 import { findBlobImageSources } from '@/lib/noteImage';
 
@@ -55,7 +51,9 @@ export default function TipTapEditor({
   // useEditor compares options by reference; live `content` must not be in
   // options or every keystroke calls setOptions/setProps and sticky-shifts
   // the mobile keyboard (seen on Android Gboard; same path can hit iOS).
-  const [initialContent] = useState(content);
+  // Initial editor content is captured once and never replaced.
+  // oxlint-disable-next-line eslint/no-unused-vars -- setter is required by hook-use-state naming
+  const [initialContent, setInitialContent] = useState(content);
   // Blob URL objects must be revoked once the editor content no longer
   // references them, otherwise closing the editor leaks memory.
   const pendingObjectUrlsRef = useRef<Set<string>>(new Set());
@@ -125,14 +123,13 @@ export default function TipTapEditor({
         placeholder,
       }),
     ],
-    [placeholder]
+    [placeholder],
   );
 
   const editorProps = useMemo(
     () => ({
       attributes: {
-        class:
-          'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-[200px] max-w-none',
+        class: 'prose prose-sm sm:prose lg:prose-lg xl:prose-2xl focus:outline-none min-h-[200px] max-w-none',
         style:
           'height: 100%; flex: 1; display: flex; flex-direction: column; word-wrap: break-word; overflow-wrap: break-word;',
         // Keep sentence caps; without a stable attr Android Gboard often sticks
@@ -143,7 +140,7 @@ export default function TipTapEditor({
         spellcheck: 'true',
       },
     }),
-    []
+    [],
   );
 
   const editor = useEditor({
@@ -180,7 +177,7 @@ export default function TipTapEditor({
       if (!editor) return;
       void insertImageFiles(editor, files, pos, pendingObjectUrlsRef.current);
     },
-    [editor]
+    [editor],
   );
 
   useLayoutEffect(() => {
@@ -227,7 +224,7 @@ export default function TipTapEditor({
 
   const clearCompletedTasks = useCallback(() => {
     if (!editor) return;
-    removeCompletedTasks(editor, html => {
+    removeCompletedTasks(editor, (html) => {
       lastContentRef.current = html;
       onChangeRef.current?.(html);
     });
@@ -257,7 +254,7 @@ export default function TipTapEditor({
       lastContentRef.current = newContent;
       return true;
     },
-    [editor]
+    [editor],
   );
 
   useLayoutEffect(() => {
@@ -299,15 +296,15 @@ export default function TipTapEditor({
   return (
     <Box
       ref={editorRef}
-      border="1px"
-      borderColor="border"
-      borderRadius="md"
-      bg="bg"
-      display="flex"
-      flexDirection="column"
+      border='1px'
+      borderColor='border'
+      borderRadius='md'
+      bg='bg'
+      display='flex'
+      flexDirection='column'
       flex={1}
       minH={0}
-      className="mobile-keyboard-aware"
+      className='mobile-keyboard-aware'
     >
       {editable && (
         <TipTapToolbar
@@ -320,21 +317,21 @@ export default function TipTapEditor({
 
       <Box
         flex={1}
-        display="flex"
-        flexDirection="column"
+        display='flex'
+        flexDirection='column'
         minH={0}
-        position="relative"
-        overflowY="auto"
-        overflowX="hidden"
-        maxW="100%"
-        w="100%"
+        position='relative'
+        overflowY='auto'
+        overflowX='hidden'
+        maxW='100%'
+        w='100%'
         css={{
           wordWrap: 'break-word',
           overflowWrap: 'break-word',
           wordBreak: 'break-word',
         }}
       >
-        <EditorContent editor={editor} className="tiptap-editor-content" />
+        <EditorContent editor={editor} className='tiptap-editor-content' />
       </Box>
     </Box>
   );

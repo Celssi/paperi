@@ -26,10 +26,10 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <Box minH="100vh" bg="bg.canvas">
-        <Container maxW="6xl" py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
-          <Skeleton height="10" width="40%" mb={8} />
-          <Skeleton height="12" borderRadius="xl" mb={6} />
+      <Box minH='100vh' bg='bg.canvas'>
+        <Container maxW='6xl' py={{ base: 4, md: 8 }} px={{ base: 3, md: 6 }}>
+          <Skeleton height='10' width='40%' mb={8} />
+          <Skeleton height='12' borderRadius='xl' mb={6} />
           <NotesListSkeleton />
         </Container>
       </Box>
@@ -41,7 +41,7 @@ export default function HomePage() {
   }
 
   return (
-    <Box minH="100vh" bg="bg.canvas">
+    <Box minH='100vh' bg='bg.canvas'>
       <AppHeader
         activeTab={activeTab}
         onTabChange={setActiveTab}

@@ -13,22 +13,10 @@ export interface AvatarProps extends ChakraAvatar.RootProps {
   ref?: Ref<HTMLDivElement>;
 }
 
-export function Avatar({
-  ref,
-  name,
-  src,
-  srcSet,
-  loading,
-  icon,
-  fallback,
-  children,
-  ...rest
-}: AvatarProps) {
+export function Avatar({ ref, name, src, srcSet, loading, icon, fallback, children, ...rest }: AvatarProps) {
   return (
     <ChakraAvatar.Root ref={ref} {...rest}>
-      <ChakraAvatar.Fallback name={name}>
-        {icon || fallback}
-      </ChakraAvatar.Fallback>
+      <ChakraAvatar.Fallback name={name}>{icon || fallback}</ChakraAvatar.Fallback>
       <ChakraAvatar.Image src={src} srcSet={srcSet} loading={loading} />
       {children}
     </ChakraAvatar.Root>

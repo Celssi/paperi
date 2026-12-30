@@ -46,9 +46,7 @@ function contentTypeOf(image: Blob | string): string {
  * returns null when no storage bucket is configured so the caller can reject
  * the image instead of storing base64 inline.
  */
-export async function compressImageFileAsBlob(
-  file: File
-): Promise<Blob | null> {
+export async function compressImageFileAsBlob(file: File): Promise<Blob | null> {
   if (!getNoteStorage()) return null;
   const dataUrl = await compressImageFile(file);
   const response = await fetch(dataUrl);
@@ -67,16 +65,14 @@ export async function uploadNoteImage(
   uid: string,
   noteId: string,
   image: Blob | string,
-  imageId: string
+  imageId: string,
 ): Promise<string> {
   const objectRef = ref(noteStorageDir(uid, noteId), imageId);
   const metadata = { contentType: contentTypeOf(image) };
 
   if (typeof image === 'string') {
     // Data URLs hold base64 after the comma; plain base64 is accepted as-is.
-    const payload = image.startsWith('data:')
-      ? image.slice(image.indexOf(',') + 1)
-      : image;
+    const payload = image.startsWith('data:') ? image.slice(image.indexOf(',') + 1) : image;
     await uploadString(objectRef, payload, 'base64', metadata);
   } else {
     await uploadBytes(objectRef, image, metadata);
@@ -90,23 +86,17 @@ export async function uploadNoteImage(
  * each delete error is logged and swallowed so one bad reference can never
  * fail the whole cleanup.
  */
-export async function deleteUploadedImages(
-  uid: string,
-  noteId: string,
-  imageIds: string[]
-): Promise<void> {
+export async function deleteUploadedImages(uid: string, noteId: string, imageIds: string[]): Promise<void> {
   if (imageIds.length === 0) return;
   const storage = getNoteStorage();
   if (!storage) return;
 
   await Promise.all(
-    imageIds.map(imageId =>
-      deleteObject(
-        ref(storage, `users/${uid}/notes/${noteId}/${imageId}`)
-      ).catch(error => {
+    imageIds.map((imageId) =>
+      deleteObject(ref(storage, `users/${uid}/notes/${noteId}/${imageId}`)).catch((error) => {
         console.error('Orphaned image delete failed:', error);
-      })
-    )
+      }),
+    ),
   );
 }
 
@@ -115,23 +105,18 @@ export async function deleteUploadedImages(
  * or individual delete is logged but never blocks the caller, so note
  * deletion can still complete.
  */
-export async function deleteNoteImages(
-  uid: string,
-  noteId: string
-): Promise<void> {
+export async function deleteNoteImages(uid: string, noteId: string): Promise<void> {
   const storage = getNoteStorage();
   if (!storage) return;
 
   try {
-    const { items } = await listAll(
-      ref(storage, `users/${uid}/notes/${noteId}`)
-    );
+    const { items } = await listAll(ref(storage, `users/${uid}/notes/${noteId}`));
     await Promise.all(
-      items.map(item =>
-        deleteObject(item).catch(error => {
+      items.map((item) =>
+        deleteObject(item).catch((error) => {
           console.error('Note image delete failed:', error);
-        })
-      )
+        }),
+      ),
     );
   } catch (error) {
     console.error('Note image listing failed:', error);

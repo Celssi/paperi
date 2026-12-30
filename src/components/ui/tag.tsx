@@ -9,20 +9,10 @@ export interface TagProps extends ChakraTag.RootProps {
   ref?: Ref<HTMLSpanElement>;
 }
 
-export function Tag({
-  ref,
-  startElement,
-  endElement,
-  onClose,
-  closable = !!onClose,
-  children,
-  ...rest
-}: TagProps) {
+export function Tag({ ref, startElement, endElement, onClose, closable = !!onClose, children, ...rest }: TagProps) {
   return (
     <ChakraTag.Root ref={ref} {...rest}>
-      {startElement && (
-        <ChakraTag.StartElement>{startElement}</ChakraTag.StartElement>
-      )}
+      {startElement && <ChakraTag.StartElement>{startElement}</ChakraTag.StartElement>}
       <ChakraTag.Label>{children}</ChakraTag.Label>
       {endElement && <ChakraTag.EndElement>{endElement}</ChakraTag.EndElement>}
       {closable && (

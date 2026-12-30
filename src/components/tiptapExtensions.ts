@@ -14,10 +14,7 @@ const VISUALLY_HIDDEN_STYLE =
   'position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0';
 
 function isTouchDevice() {
-  return (
-    typeof window !== 'undefined' &&
-    ('ontouchstart' in window || navigator.maxTouchPoints > 0)
-  );
+  return typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0);
 }
 
 /**
@@ -40,8 +37,8 @@ export const MobileSafeTaskItem = TaskItem.extend({
       checkbox.type = 'checkbox';
       checkbox.setAttribute('aria-label', TASK_CHECKBOX_LABEL);
 
-      checkbox.addEventListener('mousedown', event => event.preventDefault());
-      checkbox.addEventListener('change', event => {
+      checkbox.addEventListener('mousedown', (event) => event.preventDefault());
+      checkbox.addEventListener('change', (event) => {
         if (!editor.isEditable && !this.options.onReadOnlyChecked) {
           checkbox.checked = !checkbox.checked;
           return;
@@ -86,9 +83,7 @@ export const MobileSafeTaskItem = TaskItem.extend({
       checkboxWrapper.append(checkbox, checkboxStyler);
       listItem.append(checkboxWrapper, content);
 
-      Object.entries(
-        mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)
-      ).forEach(([key, value]) => {
+      Object.entries(mergeAttributes(this.options.HTMLAttributes, HTMLAttributes)).forEach(([key, value]) => {
         if (value == null) return;
         listItem.setAttribute(key, String(value));
       });
@@ -96,7 +91,7 @@ export const MobileSafeTaskItem = TaskItem.extend({
       return {
         dom: listItem,
         contentDOM: content,
-        update: updatedNode => {
+        update: (updatedNode) => {
           if (updatedNode.type !== this.type) return false;
 
           // Only touch sibling DOM when checked changes. Text edits must not
@@ -128,16 +123,12 @@ export const NoteImage = Image.extend({
     return [
       {
         tag: 'img[src]',
-        getAttrs: element => {
-          const src = (element as HTMLElement).getAttribute('src');
+        getAttrs: (element) => {
+          const src = element.getAttribute('src');
           if (!src) return false;
           // Blob URLs look like `blob:https://origin/uuid`; only the scheme
           // prefix is fixed, so match it alone (see isBlobImageSource).
-          if (
-            isBlobImageSource(src) ||
-            /^https?:\/\//i.test(src) ||
-            isAllowedImageDataUrl(src)
-          ) {
+          if (isBlobImageSource(src) || /^https?:\/\//i.test(src) || isAllowedImageDataUrl(src)) {
             return null;
           }
           return false;
@@ -152,7 +143,7 @@ export const NoteImage = Image.extend({
 
 function imageFilesFrom(list: FileList | null | undefined): File[] {
   if (!list) return [];
-  return Array.from(list).filter(file => file.type.startsWith('image/'));
+  return Array.from(list).filter((file) => file.type.startsWith('image/'));
 }
 
 type ImageFileHandlerOptions = {
@@ -239,7 +230,7 @@ export const AutoLink = Extension.create({
           transformPastedText(text) {
             const urlRegex = /(https?:\/\/[^\s]+|www\.[^\s]+)/gi;
 
-            return text.replace(urlRegex, match => {
+            return text.replace(urlRegex, (match) => {
               return match;
             });
           },
@@ -264,11 +255,7 @@ export const AutoLink = Extension.create({
                   const matchEndPos = matchStartPos + match[0].length;
 
                   if (matchStartPos >= 0 && matchEndPos <= doc.content.size) {
-                    const existingMarks = doc.rangeHasMark(
-                      matchStartPos,
-                      matchEndPos,
-                      view.state.schema.marks.link
-                    );
+                    const existingMarks = doc.rangeHasMark(matchStartPos, matchEndPos, view.state.schema.marks.link);
 
                     if (!existingMarks) {
                       let url = match[0];
@@ -279,11 +266,7 @@ export const AutoLink = Extension.create({
                       const linkMark = view.state.schema.marks.link.create({
                         href: url,
                       });
-                      newTr = newTr.addMark(
-                        matchStartPos,
-                        matchEndPos,
-                        linkMark
-                      );
+                      newTr = newTr.addMark(matchStartPos, matchEndPos, linkMark);
                     }
                   }
                 }
@@ -315,8 +298,7 @@ function taskItemFromCheckbox(view: EditorView, target: EventTarget | null) {
   const listItem = target.closest('li');
   if (!listItem || !view.dom.contains(listItem)) return null;
 
-  const desc = (listItem as HTMLElement & { pmViewDesc?: TaskItemViewDesc })
-    .pmViewDesc;
+  const desc = (listItem as HTMLElement & { pmViewDesc?: TaskItemViewDesc }).pmViewDesc;
   if (desc?.node?.type.name === 'taskItem') {
     return { pos: desc.posBefore, node: desc.node };
   }
@@ -352,7 +334,7 @@ function syncReadOnlyCheckbox(view: EditorView, event: Event) {
         ...taskItem.node.attrs,
         checked: checkbox.checked,
       })
-      .setMeta(READ_ONLY_TOGGLE_META, true)
+      .setMeta(READ_ONLY_TOGGLE_META, true),
   );
 
   return true;
@@ -385,11 +367,7 @@ export const ReadOnlyCheckboxPlugin = Extension.create({
 
           return {
             destroy() {
-              editorView.dom.removeEventListener(
-                'mousedown',
-                onMouseDown,
-                true
-              );
+              editorView.dom.removeEventListener('mousedown', onMouseDown, true);
               editorView.dom.removeEventListener('change', onChange, true);
             },
           };
